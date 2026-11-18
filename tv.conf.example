@@ -1,0 +1,3 @@
+# Copy to tv.conf (git-ignored) and fill in. Used by backup.sh, restore.sh and launcher/polaris/deploy.sh.
+TV_HOST=192.0.2.10          # the TV's IP address on your network
+TV_KEY=~/.ssh/your_tv_key   # SSH private key for root@TV_HOST

@@ -5,8 +5,11 @@
 # Usage: ./backup.sh [host] [key]
 set -euo pipefail
 
-HOST="${1:-<tv-ip>}"
-KEY="${2:-$HOME/.ssh/your_tv_key}"
+CONF="$(dirname "$(readlink -f "$0")")/tv.conf"   # TV_HOST / TV_KEY (see tv.conf.example)
+[ -f "$CONF" ] && . "$CONF"
+HOST="${1:-${TV_HOST:-}}"
+KEY="${2:-${TV_KEY:-$HOME/.ssh/id_ed25519}}"; KEY="${KEY/#\~/$HOME}"
+[ -n "$HOST" ] || { echo "Set TV_HOST in tv.conf (see tv.conf.example) or pass the TV's address"; exit 1; }
 SSH=(ssh -i "$KEY" -o BatchMode=yes -o ConnectTimeout=10 -o LogLevel=ERROR "root@$HOST")
 DEST="$(dirname "$(readlink -f "$0")")/backups/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$DEST/inventory"

@@ -1,7 +1,9 @@
 # LG C1 (rooted): privacy clean-up and Polaris launcher
 
-TV: LG OLED65C1, webOS 6.5.3, rooted with Homebrew Channel. SSH as `root@<tv-ip>`
-with `~/.ssh/your_tv_key`.
+TV: LG C1 OLED, webOS 6.5.3, rooted with Homebrew Channel, SSH as `root`.
+
+**Setup:** copy `tv.conf.example` to `tv.conf` (git-ignored) and set the TV's address and your SSH key.
+All scripts read it.
 
 ## Scripts
 | Path | What it does |

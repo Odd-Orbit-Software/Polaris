@@ -31,8 +31,11 @@ for a in "$@"; do
 done
 HERE="$(dirname "$(readlink -f "$0")")"
 SRC="$(readlink -f "${ARGS[0]:-$HERE/backups/latest}")"
-HOST="${ARGS[1]:-<tv-ip>}"
-KEY="${ARGS[2]:-$HOME/.ssh/your_tv_key}"
+CONF="$HERE/tv.conf"   # TV_HOST / TV_KEY (see tv.conf.example)
+[ -f "$CONF" ] && . "$CONF"
+HOST="${ARGS[1]:-${TV_HOST:-}}"
+KEY="${ARGS[2]:-${TV_KEY:-$HOME/.ssh/id_ed25519}}"; KEY="${KEY/#\~/$HOME}"
+[ -n "$HOST" ] || { echo "Set TV_HOST in tv.conf (see tv.conf.example) or pass the TV's address"; exit 1; }
 SSH=(ssh -i "$KEY" -o BatchMode=yes -o ConnectTimeout=10 -o LogLevel=ERROR "root@$HOST")
 
 [ -f "$SRC/core.tar.gz" ] || { echo "[!] No backup at $SRC"; exit 1; }

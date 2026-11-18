@@ -17,3 +17,6 @@ node_modules/
 *.swp
 .vscode/
 .idea/
+
+# Local TV address / SSH key (see tv.conf.example)
+tv.conf

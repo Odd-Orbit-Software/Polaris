@@ -6,8 +6,11 @@ cd "$(dirname "$(readlink -f "$0")")"
 
 LAUNCH=1
 [ "${1:-}" = "--no-launch" ] && { LAUNCH=0; shift; }
-HOST="${1:-<tv-ip>}"
-KEY="${2:-$HOME/.ssh/your_tv_key}"
+CONF="../../tv.conf"   # TV_HOST / TV_KEY in the repo root (see tv.conf.example)
+[ -f "$CONF" ] && . "$CONF"
+HOST="${1:-${TV_HOST:-}}"
+KEY="${2:-${TV_KEY:-$HOME/.ssh/id_ed25519}}"; KEY="${KEY/#\~/$HOME}"
+[ -n "$HOST" ] || { echo "Set TV_HOST in tv.conf (see tv.conf.example) or pass the TV's address"; exit 1; }
 SSH=(ssh -i "$KEY" -o BatchMode=yes -o LogLevel=ERROR "root@$HOST")
 
 IPK=$(./build.sh | tail -1 | cut -d' ' -f1)

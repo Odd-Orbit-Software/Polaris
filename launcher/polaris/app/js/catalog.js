@@ -30,7 +30,7 @@
 
   var FALLBACK_INPUTS = [
     { id: 'com.webos.app.hdmi1', name: 'HDMI 1', port: 'Input 1' },
-    { id: 'com.webos.app.hdmi2', name: 'PS5 Game Console', port: 'HDMI 2' },
+    { id: 'com.webos.app.hdmi2', name: 'HDMI 2', port: 'Input 2' },
     { id: 'com.webos.app.hdmi3', name: 'HDMI 3', port: 'Input 3' },
     { id: 'com.webos.app.hdmi4', name: 'HDMI 4', port: 'Input 4' }
   ];
