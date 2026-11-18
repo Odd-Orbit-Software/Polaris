@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Polaris — Idle screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&amp;family=Inter:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#59C3C3}a:hover{color:#8FE0E0}
+@keyframes twinkle{0%,100%{opacity:var(--lo,0.08)}50%{opacity:var(--hi,0.5)}}
+@keyframes wander{
+  0%{transform:translate(0px,0px)}
+  20%{transform:translate(520px,-180px)}
+  40%{transform:translate(860px,140px)}
+  60%{transform:translate(380px,260px)}
+  80%{transform:translate(-120px,80px)}
+  100%{transform:translate(0px,0px)}
+}
+@keyframes zfloat{0%{opacity:0;transform:translate(0,0) scale(0.6)}25%{opacity:0.9}100%{opacity:0;transform:translate(46px,-120px) scale(1.15)}}
+@keyframes breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.012)}}
+@media (prefers-reduced-motion: reduce){.tw,.zz,.br{animation:none !important}}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #04050C; color: #EAEAF2; font-family: Inter, system-ui, sans-serif">
+
+  <div aria-hidden="true" style="position: absolute; inset: 0">
+    <sc-for list="{{stars}}" as="s" hint-placeholder-count="0">
+      <span class="tw" style="{{s.style}}"></span>
+    </sc-for>
+  </div>
+
+  <div style="position: absolute; left: 260px; top: 300px; width: 760px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; animation: wander {{wanderSecs}}s ease-in-out infinite">
+    <span style="font-family: Outfit, sans-serif; font-weight: 300; font-size: 132px; line-height: 1; color: {{clockColor}}; letter-spacing: 2px">23:40</span>
+    <span style="font-size: 26px; color: #6E7494; margin-left: 6px">Wednesday 18 November</span>
+
+    <div style="position: relative; margin-top: 36px; margin-left: 40px">
+      <img class="br" src="assets/orbi-sleeping.png" alt="Orbi asleep" style="height: 360px; width: auto; display: block; filter: brightness({{orbiBrightness}}); animation: breathe 5s ease-in-out infinite; transform-origin: 50% 100%">
+      <div aria-hidden="true" style="position: absolute; left: 120px; top: 10px">
+        <span class="zz" style="position: absolute; left: 0; top: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 30px; color: #8B7CF6; animation: zfloat 4.5s ease-out 0s infinite">z</span>
+        <span class="zz" style="position: absolute; left: 0; top: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 40px; color: #A99CFA; animation: zfloat 4.5s ease-out 1.5s infinite">z</span>
+        <span class="zz" style="position: absolute; left: 0; top: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 52px; color: #8B7CF6; animation: zfloat 4.5s ease-out 3s infinite">Z</span>
+      </div>
+    </div>
+
+    <span style="margin-top: 28px; margin-left: 6px; font-size: 22px; color: #555A78">Press any button to wake Polaris</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"wanderSecs":{"editor":"range","default":60,"min":20,"max":600,"step":10,"unit":"s"},"orbiBrightness":{"editor":"range","default":0.75,"min":0.4,"max":1,"step":0.05},"clockColor":{"editor":"color","default":"#A7ACC3","options":["#A7ACC3","#8B7CF6","#59C3C3"]},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    let seed = 23;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const palette = ['#FFFFFF', '#FFFFFF', '#D9D2FF', '#BFE9EA'];
+    const stars = [];
+    for (let i = 0; i < 120; i++) {
+      const size = rnd() < 0.88 ? 1 + rnd() * 1.2 : 2 + rnd() * 1.2;
+      const color = palette[Math.floor(rnd() * palette.length)];
+      const hi = (0.3 + rnd() * 0.3).toFixed(2);
+      stars.push({ style: 'position: absolute; left: ' + (rnd() * 100).toFixed(2) + '%; top: ' + (rnd() * 100).toFixed(2) + '%; width: ' + size.toFixed(1) + 'px; height: ' + size.toFixed(1) + 'px; border-radius: 50%; background: ' + color + '; --lo: 0.05; --hi: ' + hi + '; opacity: ' + hi + '; animation: twinkle ' + (4 + rnd() * 6).toFixed(1) + 's ease-in-out ' + (rnd() * -10).toFixed(1) + 's infinite;' });
+    }
+    return {
+      stars,
+      wanderSecs: this.props.wanderSecs ?? 60,
+      orbiBrightness: this.props.orbiBrightness ?? 0.75,
+      clockColor: this.props.clockColor ?? '#A7ACC3'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+#!/bin/sh
+# Homebrew Channel init.d hook: block LG ad/telemetry servers via /etc/hosts.
+# Installed to /var/lib/webosbrew/init.d/50-block-lg-telemetry
+# Remove: rm that file and reboot (or run restore.sh).
+#
+# /etc is read-only, so (like the Homebrew update block) we bind-mount a
+# writable copy from tmpfs. Regenerated every boot; idempotent if rerun.
+
+MARK="# lg-telemetry-block"
+DOMAINS="
+ie.ad.lgsmartad.com
+ad.lgsmartad.com
+info.lgsmartad.com
+ie.info.lgsmartad.com
+lgad.cjpowercast.com
+ngfts.lge.com
+eic-ngfts.lge.com
+ngfts.tv.wiselg.com
+eic-gfts.tv.wiselg.com
+ie.elastic.lgwebostv.com
+ie.lgrecommends.lgappstv.com
+browser-intake-us5-datadoghq.com
+e0vemjple0l1luii7h5vlu5no.litix.io
+eic.tv.wiselg.com
+eic.lgtviot.com
+eic.api.lgtviot.com
+"
+
+# Ensure /etc/hosts is a writable tmpfs copy (Homebrew may already have done this)
+if ! grep -q " /etc/hosts " /proc/mounts; then
+    cp /etc/hosts /tmp/hosts
+    mount --bind /tmp/hosts /etc/hosts
+fi
+
+grep -q "$MARK" /etc/hosts && exit 0
+
+{
+    echo ""
+    echo "$MARK (start)"
+    for d in $DOMAINS; do
+        echo "127.0.0.1 $d"
+        echo "::1 $d"
+    done
+    echo "$MARK (end)"
+} >> /etc/hosts

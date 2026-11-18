@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Polaris — Settings: show and hide apps</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#59C3C3}a:hover{color:#8FE0E0}
+@keyframes twinkle{0%,100%{opacity:var(--lo,0.15)}50%{opacity:var(--hi,0.95)}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@media (prefers-reduced-motion: reduce){.tw,.fl{animation:none !important}}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #090B1D; color: #EAEAF2; font-family: Inter, system-ui, sans-serif">
+
+  <div aria-hidden="true" style="position: absolute; inset: 0">
+    <sc-for list="{{stars}}" as="s" hint-placeholder-count="0">
+      <span class="tw" style="{{s.style}}"></span>
+    </sc-for>
+  </div>
+
+  <img class="fl" src="assets/orbi-tinkering-facing-right.png" alt="Orbi, the Odd Orbit mascot, holding a wrench" style="position: absolute; left: 96px; bottom: 56px; height: 720px; width: auto; filter: drop-shadow(0 18px 40px #05060F); animation: floaty 6s ease-in-out infinite">
+
+  <section style="position: absolute; right: 96px; top: 50%; transform: translateY(-50%); width: 1180px; box-sizing: border-box; padding: 52px 60px 44px 60px; border-radius: 32px; background: #171A2BF2; border: 2px solid #2A2F4A; display: flex; flex-direction: column; gap: 30px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 18px; font-weight: 600; letter-spacing: 2px; color: {{accent}}">SETTINGS</span>
+      <h1 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 44px">Show &amp; hide apps</h1>
+      <p style="margin: 0; font-size: 20px; color: #A7ACC3">Hidden apps stay installed. They just won’t appear on your launcher.</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px">
+      <sc-for list="{{apps}}" as="app" hint-placeholder-count="16">
+        <button type="button" aria-pressed="{{app.pressed}}" onClick="{{app.toggle}}" style="{{app.rowStyle}}">
+          <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left">
+            <span style="font-size: 18px; font-weight: 500">{{app.name}}</span>
+            <span style="font-size: 15px; color: #A7ACC3">{{app.state}}</span>
+          </span>
+          <span style="{{app.trackStyle}}"><span style="{{app.knobStyle}}"></span></span>
+        </button>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <span style="font-size: 17px; color: #A7ACC3">{{summary}}</span>
+      <button type="button" style="height: 60px; padding: 0 40px; border-radius: 30px; border: none; background: {{accent}}; color: #090B1D; font-family: Outfit, sans-serif; font-size: 22px; font-weight: 600">Done</button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#59C3C3","options":["#59C3C3","#8B7CF6","#F2C078"]},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      shown: { 'Moonfin': true, 'Tonalo': true, 'YouTube': true, 'Crunchyroll': true, 'Prime Video': true, 'Apple TV': true, 'Homebrew Channel': false, 'Jellyfin': false,
+               'LG Channels': false, 'Web Browser': false, 'Media Player': false, 'Art Gallery': false, 'Home Dashboard': false, 'Sports Alert': false, 'Amazon Alexa': false, 'LG Store': false }
+    };
+  }
+  renderVals() {
+    const accent = this.props.accent ?? '#59C3C3';
+    let seed = 11;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const palette = ['#FFFFFF', '#FFFFFF', '#D9D2FF', '#BFE9EA', '#F2C078'];
+    const stars = [];
+    for (let i = 0; i < 110; i++) {
+      const size = rnd() < 0.85 ? 1 + rnd() * 1.4 : 2.4 + rnd() * 1.2;
+      const color = palette[Math.floor(rnd() * palette.length)];
+      const hi = (0.55 + rnd() * 0.4).toFixed(2);
+      stars.push({ style: 'position: absolute; left: ' + (rnd() * 100).toFixed(2) + '%; top: ' + (rnd() * 100).toFixed(2) + '%; width: ' + size.toFixed(1) + 'px; height: ' + size.toFixed(1) + 'px; border-radius: 50%; background: ' + color + '; --lo: 0.12; --hi: ' + hi + '; opacity: ' + hi + '; animation: twinkle ' + (2.5 + rnd() * 5).toFixed(1) + 's ease-in-out ' + (rnd() * -8).toFixed(1) + 's infinite;' });
+    }
+    const shown = this.state.shown;
+    const names = Object.keys(shown);
+    const apps = names.map((name, i) => {
+      const on = shown[name];
+      const focused = i === 1;
+      return {
+        name,
+        pressed: on ? 'true' : 'false',
+        state: on ? 'Shown' : 'Hidden',
+        toggle: () => this.setState({ shown: Object.assign({}, shown, { [name]: !on }) }),
+        rowStyle: 'height: 82px; box-sizing: border-box; padding: 0 18px; border-radius: 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #EAEAF2; font-family: Inter, sans-serif; cursor: pointer; ' +
+          (on ? 'background: #1F2340; ' : 'background: #12152A; opacity: 0.72; ') +
+          (focused ? 'border: 3px solid ' + accent + '; box-shadow: 0 0 32px ' + accent + '44;' : 'border: 2px solid #2A2F4A;'),
+        trackStyle: 'flex: none; width: 56px; height: 32px; border-radius: 16px; position: relative; background: ' + (on ? accent : '#3A3F5C') + ';',
+        knobStyle: 'position: absolute; top: 4px; left: ' + (on ? '28px' : '4px') + '; width: 24px; height: 24px; border-radius: 12px; background: #EAEAF2;'
+      };
+    });
+    const count = names.filter((n) => shown[n]).length;
+    return { stars, apps, accent, summary: count + ' shown · ' + (names.length - count) + ' hidden · Hold OK on a launcher tile to move it' };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Polaris — Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#59C3C3}a:hover{color:#8FE0E0}
+@keyframes twinkle{0%,100%{opacity:var(--lo,0.15)}50%{opacity:var(--hi,0.95)}}
+@keyframes sparkle{0%,100%{opacity:0.25;transform:scale(0.7) rotate(0deg)}50%{opacity:1;transform:scale(1) rotate(12deg)}}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-24px)}}
+@media (prefers-reduced-motion: reduce){.tw,.sp,.drift{animation:none !important}}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #090B1D; color: #EAEAF2; font-family: Inter, system-ui, sans-serif">
+
+  <div class="drift" aria-hidden="true" style="position: absolute; inset: -20px; animation: drift 60s ease-in-out infinite alternate">
+    <sc-for list="{{stars}}" as="s" hint-placeholder-count="0">
+      <span class="tw" style="{{s.style}}"></span>
+    </sc-for>
+  </div>
+  <div aria-hidden="true" style="position: absolute; inset: 0">
+    <sc-for list="{{sparkles}}" as="k" hint-placeholder-count="0">
+      <svg class="sp" width="{{k.size}}" height="{{k.size}}" viewBox="0 0 24 24" style="{{k.style}}"><path d="M12 1 L14 10 L23 12 L14 14 L12 23 L10 14 L1 12 L10 10 Z" fill="{{k.color}}"></path></svg>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{showPlanet}}" hint-placeholder-val="{{ true }}">
+    <svg aria-hidden="true" viewBox="0 0 1000 1000" style="position: absolute; right: -300px; bottom: -470px; width: 1250px; height: 1250px">
+      <defs>
+        <radialGradient id="pl" cx="34%" cy="28%" r="78%">
+          <stop offset="0%" stop-color="#C9B0FF"></stop>
+          <stop offset="38%" stop-color="#7C62E6"></stop>
+          <stop offset="72%" stop-color="#3A2C98"></stop>
+          <stop offset="100%" stop-color="#15123F"></stop>
+        </radialGradient>
+        <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+          <stop offset="60%" stop-color="#8B7CF6" stop-opacity="0.22"></stop>
+          <stop offset="100%" stop-color="#8B7CF6" stop-opacity="0"></stop>
+        </radialGradient>
+        <linearGradient id="ring" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#4FE6E0"></stop>
+          <stop offset="45%" stop-color="#6FA9F2"></stop>
+          <stop offset="100%" stop-color="#9C86FF"></stop>
+        </linearGradient>
+        <clipPath id="planetClip"><circle cx="500" cy="500" r="300"></circle></clipPath>
+        <clipPath id="front"><rect x="-200" y="500" width="1400" height="700"></rect></clipPath>
+      </defs>
+      <circle cx="500" cy="500" r="400" fill="url(#glow)"></circle>
+      <g transform="rotate(-16 500 500)">
+        <ellipse cx="500" cy="500" rx="470" ry="104" fill="none" stroke="url(#ring)" stroke-width="30" stroke-opacity="0.55"></ellipse>
+      </g>
+      <circle cx="500" cy="500" r="300" fill="url(#pl)"></circle>
+      <g clip-path="url(#planetClip)" opacity="0.18">
+        <ellipse cx="500" cy="380" rx="420" ry="26" fill="#EAEAF2" transform="rotate(-16 500 500)"></ellipse>
+        <ellipse cx="500" cy="470" rx="420" ry="14" fill="#15123F" transform="rotate(-16 500 500)"></ellipse>
+        <ellipse cx="500" cy="590" rx="420" ry="34" fill="#15123F" transform="rotate(-16 500 500)"></ellipse>
+      </g>
+      <g transform="rotate(-16 500 500)">
+        <g clip-path="url(#front)">
+          <ellipse cx="500" cy="500" rx="470" ry="104" fill="none" stroke="url(#ring)" stroke-width="30"></ellipse>
+        </g>
+      </g>
+    </svg>
+  </sc-if>
+
+  <sc-if value="{{showOrbi}}" hint-placeholder-val="{{ true }}">
+    <img src="assets/orbi-sitting.png" alt="Orbi waving from the top of the planet" style="position: absolute; left: 1445px; top: 358px; height: 260px; width: auto; filter: drop-shadow(0 10px 14px #0A0828AA)">
+  </sc-if>
+
+  <div style="position: relative; height: 100%; box-sizing: border-box; padding: 56px 96px 0 96px; display: flex; flex-direction: column; gap: 40px">
+
+    <header style="display: flex; align-items: center; justify-content: space-between; height: 72px">
+      <div style="display: flex; align-items: center; gap: 18px">
+        <img src="assets/odd-orbit-mark.png" alt="" style="height: 64px; width: auto; display: block">
+        <span style="font-family: Outfit, sans-serif; font-weight: 600; font-size: 38px; letter-spacing: 0.5px">{{appName}}</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 28px">
+        <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px">
+          <span style="font-family: Outfit, sans-serif; font-weight: 600; font-size: 40px; line-height: 1">21:10</span>
+          <span style="font-size: 18px; color: #A7ACC3">Wednesday 18 November</span>
+        </div>
+        <button type="button" style="display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 26px; border-radius: 28px; border: 2px solid #2A2F4A; background: #171A2BCC; color: #EAEAF2; font-family: Inter, sans-serif; font-size: 19px; font-weight: 500">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A7ACC3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 L12 4 L21 11"></path><path d="M5 10 V20 H19 V10"></path></svg>
+          TV home
+        </button>
+        <button type="button" aria-label="Settings" style="display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 28px; border: 2px solid #2A2F4A; background: #171A2BCC">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#A7ACC3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <section style="display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <button type="button" aria-pressed="true" style="height: 44px; padding: 0 22px; border-radius: 22px; border: none; background: #EAEAF2; color: #090B1D; font-family: Outfit, sans-serif; font-size: 22px; font-weight: 600">Continue</button>
+        <button type="button" aria-pressed="false" style="height: 44px; padding: 0 22px; border-radius: 22px; border: 2px solid #2A2F4A; background: transparent; color: #A7ACC3; font-family: Outfit, sans-serif; font-size: 22px; font-weight: 500">Just added</button>
+      </div>
+      <div style="display: flex; gap: 32px; align-items: flex-start">
+        <sc-for list="{{continueItems}}" as="item" hint-placeholder-count="3">
+          <div style="{{item.cardStyle}}">
+            <div style="width: 100%; height: 225px; border-radius: 20px; background: #1C2036; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden">
+              <span style="font-size: 18px; color: #6E7494">{{item.art}}</span>
+              <span style="position: absolute; left: 16px; top: 16px; padding: 6px 14px; border-radius: 16px; background: #090B1DCC; font-size: 16px; font-weight: 500; color: #EAEAF2">{{item.source}}</span>
+              <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: #2A2F4A">
+                <div style="{{item.barStyle}}"></div>
+              </div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
+              <span style="font-family: Outfit, sans-serif; font-size: 24px; font-weight: 600">{{item.title}}</span>
+              <span style="font-size: 18px; color: #A7ACC3">{{item.detail}}</span>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 20px">
+      <h2 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 26px; color: #EAEAF2">Apps</h2>
+      <div style="display: flex; gap: 20px">
+        <sc-for list="{{apps}}" as="app" hint-placeholder-count="7">
+          <button type="button" style="width: 196px; height: 124px; box-sizing: border-box; border-radius: 22px; border: 2px solid #22263D; background: #171A2BE6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #EAEAF2; font-family: Inter, sans-serif; font-size: 18px; font-weight: 500">
+            <span style="{{app.badgeStyle}}">{{app.mono}}</span>
+            {{app.name}}
+          </button>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 26px; color: #EAEAF2">Inputs</h2>
+      <div style="display: flex; gap: 16px">
+        <sc-for list="{{inputs}}" as="inp" hint-placeholder-count="4">
+          <button type="button" style="{{inp.style}}">
+            <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#A7ACC3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8 H21 V14 L18 17 H6 L3 14 Z"></path><path d="M7 11 H17"></path></svg>
+            <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 1px">
+              <span style="font-size: 18px; font-weight: 500; color: #EAEAF2">{{inp.name}}</span>
+              <span style="font-size: 14px; color: #A7ACC3">{{inp.port}}</span>
+            </span>
+          </button>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+
+  <div style="position: absolute; left: 96px; bottom: 30px; display: flex; align-items: center; gap: 10px; font-size: 16px; color: #A7ACC3">
+    <span style="padding: 3px 10px; border-radius: 8px; border: 1px solid #3A3F5C; color: #EAEAF2">Back</span>Close to TV home
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"appName":{"editor":"text","default":"Polaris"},"accent":{"editor":"color","default":"#59C3C3","options":["#59C3C3","#8B7CF6","#F2C078"]},"starCount":{"editor":"range","default":140,"min":40,"max":260,"step":10},"showPlanet":{"editor":"boolean","default":true},"showOrbi":{"editor":"boolean","default":true},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#59C3C3';
+    const appName = this.props.appName ?? 'Polaris';
+    const showPlanet = this.props.showPlanet ?? true;
+    const showOrbi = (this.props.showOrbi ?? true) && showPlanet;
+    const starCount = this.props.starCount ?? 140;
+
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const palette = ['#FFFFFF', '#FFFFFF', '#FFFFFF', '#D9D2FF', '#BFE9EA', '#F2C078'];
+    const stars = [];
+    for (let i = 0; i < starCount; i++) {
+      const size = rnd() < 0.82 ? 1 + rnd() * 1.4 : 2.4 + rnd() * 1.4;
+      const color = palette[Math.floor(rnd() * palette.length)];
+      const lo = (0.08 + rnd() * 0.25).toFixed(2), hi = (0.6 + rnd() * 0.4).toFixed(2);
+      stars.push({ style: 'position: absolute; left: ' + (rnd() * 100).toFixed(2) + '%; top: ' + (rnd() * 100).toFixed(2) + '%; width: ' + size.toFixed(1) + 'px; height: ' + size.toFixed(1) + 'px; border-radius: 50%; background: ' + color + '; box-shadow: 0 0 ' + (size * 3).toFixed(0) + 'px ' + color + '88; --lo: ' + lo + '; --hi: ' + hi + '; opacity: ' + hi + '; animation: twinkle ' + (2.5 + rnd() * 5).toFixed(1) + 's ease-in-out ' + (rnd() * -8).toFixed(1) + 's infinite;' });
+    }
+    const sparkles = [
+      { x: 31, y: 7, s: 22, c: '#F2C078' }, { x: 58, y: 4, s: 14, c: '#8B7CF6' }, { x: 74, y: 40, s: 16, c: '#8B7CF6' },
+      { x: 92, y: 30, s: 20, c: '#F2C078' }, { x: 49, y: 92, s: 12, c: '#8B7CF6' }, { x: 6, y: 52, s: 12, c: '#BFE9EA' }
+    ].map((k, i) => ({ size: k.s, color: k.c, style: 'position: absolute; left: ' + k.x + '%; top: ' + k.y + '%; animation: sparkle ' + (4 + i * 0.7).toFixed(1) + 's ease-in-out ' + (-i * 1.3).toFixed(1) + 's infinite;' }));
+
+    const base = 'width: 400px; display: flex; flex-direction: column; gap: 14px; border-radius: 24px; box-sizing: border-box; padding: 10px; margin: -10px;';
+    const focus = base + ' outline: 4px solid ' + accent + '; box-shadow: 0 0 48px ' + accent + '55; transform: scale(1.03); transform-origin: left top; background: #12152AE6;';
+    const bar = (p) => 'width: ' + p + '%; height: 100%; background: ' + accent + ';';
+    const continueItems = [
+      { source: 'Moonfin · Jellyfin', art: '[Episode still]', title: '[Show title]', detail: '[Season · Episode] · [min] left', barStyle: bar(62), cardStyle: focus },
+      { source: 'Tonalo · Audiobook', art: '[Book cover]', title: '[Book title]', detail: '[Chapter] · [h m] left', barStyle: bar(35), cardStyle: base },
+      { source: 'Tonalo · Music', art: '[Album art]', title: '[Album title]', detail: '[Artist] · last played [when]', barStyle: bar(48), cardStyle: base }
+    ];
+    const badge = (bg, fg) => 'width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; font-family: Outfit, sans-serif; font-weight: 700; font-size: 20px; color: ' + (fg || '#090B1D') + '; background: ' + bg + ';';
+    const apps = [
+      { name: 'Moonfin', mono: 'M', badgeStyle: badge('#8B7CF6') },
+      { name: 'Tonalo', mono: 'T', badgeStyle: badge('#59C3C3') },
+      { name: 'YouTube', mono: 'Y', badgeStyle: badge('#EAEAF2') },
+      { name: 'Crunchyroll', mono: 'C', badgeStyle: badge('#F2C078') },
+      { name: 'Prime Video', mono: 'P', badgeStyle: badge('#A7ACC3') },
+      { name: 'Apple TV', mono: 'A', badgeStyle: badge('#EAEAF2') },
+      { name: 'Show / hide', mono: '+', badgeStyle: badge('#2A2F4A', '#EAEAF2') }
+    ];
+    const pill = (active) => 'height: 68px; box-sizing: border-box; padding: 0 24px 0 18px; border-radius: 18px; display: flex; align-items: center; gap: 14px; font-family: Inter, sans-serif; background: #171A2BE6; border: 2px solid ' + (active ? '#3A3F5C' : '#22263D') + ';';
+    const inputs = [
+      { name: 'HDMI 1', port: 'Input 1', style: pill(false) },
+      { name: 'PS5 Game Console', port: 'HDMI 2 · last used', style: pill(true) },
+      { name: 'HDMI 3', port: 'Input 3', style: pill(false) },
+      { name: 'HDMI 4', port: 'Input 4', style: pill(false) }
+    ];
+    return { appName, stars, sparkles, showPlanet, showOrbi, continueItems, apps, inputs };
+  }
+}
+</script>
+</body>
+</html>

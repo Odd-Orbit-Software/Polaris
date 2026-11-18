@@ -1,0 +1,19 @@
+# TV backups: contain SSH keys, the TV's key pair, settings and DNS logs
+backups/
+
+# Server credentials for Polaris (Jellyfin / Navidrome / Audiobookshelf), never commit
+*.secret.json
+.env
+.env.*
+launcher/polaris/**/credentials*.json
+
+# Build output
+launcher/polaris/dist/
+*.ipk
+node_modules/
+
+# Editor / OS
+.DS_Store
+*.swp
+.vscode/
+.idea/
