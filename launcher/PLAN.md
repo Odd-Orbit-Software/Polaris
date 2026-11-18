@@ -5,7 +5,7 @@ uses the Odd Orbit brand and Orbi the mascot.
 
 - **Design canvas (live):** (private design canvas)
 - **Local copy of the design:** `design/canvas/project/` (`*.dc.html` + `assets/`)
-- **Status:** design approved 2026-11-18; build not started.
+- **Status:** design approved 2026-11-18. Phases 0–2 done 2026-11-18: the app (`polaris/app/`) is installed on the TV via `polaris/deploy.sh` and measured at about 57 fps on home and settings and 60 on idle. Next: Phase 3.
 
 ---
 
@@ -108,7 +108,14 @@ polaris/                          (webOS IPK, id: ie.oddorbit.polaris — to con
 - **The system partition is read-only.** LG's own tiles can't be removed or hidden in the stock home; Polaris hides them in its own UI only.
 - **Never restart `sam`:** it would wipe Homebrew's in-memory patch (`sampatcher.py`) and risk a boot loop.
 - **OLED:** nothing static and bright for long. Idle drifts; after a longer idle period, let the TV's power-saving take over.
-- **Performance:** webOS 6 runs Chromium 79 and the TV is short on RAM (it swaps). Twinkle and drift must animate only opacity and transform; check the frame rate on the real TV, and reduce the star count if needed.
+- **Performance** (measured on the TV, 2026-11-18):
+  - **Engine and resolution:** webOS 6 runs Chromium 79 and renders apps at **4K** (`devicePixelRatio` 2), so there are 4× the pixels to draw.
+  - **Many small animated elements are expensive:** 60 star `<span>`s each animating opacity gave **52 fps**. The cost scaled with the number of star *elements on the page*, not the number animating at once; rotating which stars twinkle didn't help, and the glow made no difference.
+  - **The fix:** all 60 twinkling stars on **one canvas** redrawn at 30 fps gives **57–58 fps with no stutters**. Redrawing at 60 fps or drawing 100 stars was worse.
+  - **Cheap:** six SVG sparkles (scale/opacity) cost nothing measurable.
+  - **Drift removed:** the full-sky drift cost about 1 fps and looked like jumping on the TV.
+  - **How to measure:** launch with params `{"perf":"http://<pc>:8765/"}` while running `polaris/tools/perf_listener.py <out.json>`. The app tours every screen and POSTs fps, stutters and worst frame.
+- **Packaging:** the webOS installer rejects GNU `ar`'s `name/` members ("ipk verified failed", errorCode -5). `build.sh` writes a plain BSD-style ar archive instead.
 - **Credentials** (Jellyfin API key, Navidrome user + password/token, ABS token) are stored only on the TV, in the service's data folder. Never in the repository or the design.
 
 ---

@@ -1,0 +1,1 @@
+{ "name": "ie.oddorbit.polaris.service", "version": "0.1.0", "description": "Polaris helper service", "main": "service.js" }

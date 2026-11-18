@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Polaris</title>
+<link rel="stylesheet" href="css/polaris.css">
+</head>
+<body data-screen="splash">
+<div id="stage">
+
+  <!-- Shared sky: still stars (canvas), twinkling stars (canvas, redrawn 30×/s), logo-style sparkles -->
+  <div id="sky" aria-hidden="true">
+    <canvas id="sky-base" width="1920" height="1080"></canvas>
+    <canvas id="sky-twinkle" width="1920" height="1080"></canvas>
+    <div id="sky-sparkles"></div>
+  </div>
+
+  <!-- Ringed gas giant in the logo's style; Orbi sits on top of it on the home screen -->
+  <div id="planet" aria-hidden="true">
+    <svg viewBox="0 0 1000 1000" width="1250" height="1250">
+      <defs>
+        <radialGradient id="pl-body" cx="34%" cy="28%" r="78%">
+          <stop offset="0%" stop-color="#C9B0FF"></stop>
+          <stop offset="38%" stop-color="#7C62E6"></stop>
+          <stop offset="72%" stop-color="#3A2C98"></stop>
+          <stop offset="100%" stop-color="#15123F"></stop>
+        </radialGradient>
+        <radialGradient id="pl-glow" cx="50%" cy="50%" r="50%">
+          <stop offset="60%" stop-color="#8B7CF6" stop-opacity="0.22"></stop>
+          <stop offset="100%" stop-color="#8B7CF6" stop-opacity="0"></stop>
+        </radialGradient>
+        <linearGradient id="pl-ring" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#4FE6E0"></stop>
+          <stop offset="45%" stop-color="#6FA9F2"></stop>
+          <stop offset="100%" stop-color="#9C86FF"></stop>
+        </linearGradient>
+        <clipPath id="pl-clip"><circle cx="500" cy="500" r="300"></circle></clipPath>
+        <clipPath id="pl-front"><rect x="-200" y="500" width="1400" height="700"></rect></clipPath>
+      </defs>
+      <circle cx="500" cy="500" r="400" fill="url(#pl-glow)"></circle>
+      <g transform="rotate(-16 500 500)">
+        <ellipse cx="500" cy="500" rx="470" ry="104" fill="none" stroke="url(#pl-ring)" stroke-width="30" stroke-opacity="0.55"></ellipse>
+      </g>
+      <circle cx="500" cy="500" r="300" fill="url(#pl-body)"></circle>
+      <g clip-path="url(#pl-clip)" opacity="0.18">
+        <ellipse cx="500" cy="380" rx="420" ry="26" fill="#EAEAF2" transform="rotate(-16 500 500)"></ellipse>
+        <ellipse cx="500" cy="470" rx="420" ry="14" fill="#15123F" transform="rotate(-16 500 500)"></ellipse>
+        <ellipse cx="500" cy="590" rx="420" ry="34" fill="#15123F" transform="rotate(-16 500 500)"></ellipse>
+      </g>
+      <g transform="rotate(-16 500 500)">
+        <g clip-path="url(#pl-front)">
+          <ellipse cx="500" cy="500" rx="470" ry="104" fill="none" stroke="url(#pl-ring)" stroke-width="30"></ellipse>
+        </g>
+      </g>
+    </svg>
+  </div>
+  <img id="planet-orbi" src="assets/img/orbi-sitting.webp" alt="">
+
+  <!-- ===================== SPLASH ===================== -->
+  <section id="screen-splash" class="screen" aria-label="Welcome">
+    <img class="splash-orbi" src="assets/img/orbi-welcome.webp" alt="Orbi waving hello">
+    <div class="splash-text">
+      <div class="splash-brand">
+        <img src="assets/img/mark.webp" alt="">
+        <span class="app-name">Polaris</span>
+      </div>
+      <span class="splash-greeting" id="splash-greeting">Welcome back</span>
+      <div class="splash-loading">
+        <span class="orbit-loader" aria-hidden="true"><span class="orbit-ring"></span><span class="orbit-spin"><span class="orbit-dot"></span></span></span>
+        <span>Getting your shows ready…</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== HOME ===================== -->
+  <section id="screen-home" class="screen" aria-label="Home">
+    <header class="home-header">
+      <div class="brand">
+        <img src="assets/img/mark.webp" alt="">
+        <span class="app-name">Polaris</span>
+      </div>
+      <div class="header-right">
+        <div class="clock">
+          <span class="clock-time" id="home-time">--:--</span>
+          <span class="clock-date" id="home-date"></span>
+        </div>
+        <button type="button" class="pill-btn focusable" id="btn-tvhome" data-group="header">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 L12 4 L21 11"></path><path d="M5 10 V20 H19 V10"></path></svg>
+          <span>TV home</span>
+        </button>
+        <button type="button" class="icon-btn focusable" id="btn-settings" data-group="header" aria-label="Settings">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="home-row" id="continue-row">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab focusable" id="tab-continue" role="tab" data-group="tabs" data-mode="continue">Continue</button>
+        <button type="button" class="tab focusable" id="tab-added" role="tab" data-group="tabs" data-mode="added">Just added</button>
+      </div>
+      <div class="cards" id="row-cards"></div>
+    </section>
+
+    <section class="home-row">
+      <h2 class="row-title">Apps</h2>
+      <div class="apps" id="row-apps"></div>
+    </section>
+
+    <section class="home-row">
+      <h2 class="row-title">Inputs</h2>
+      <div class="inputs" id="row-inputs"></div>
+    </section>
+
+    <div class="key-hint"><span class="key">Back</span><span class="key">Back</span>Press twice to close to TV home</div>
+  </section>
+
+  <!-- ===================== SETTINGS ===================== -->
+  <section id="screen-settings" class="screen" aria-label="Settings">
+    <img class="settings-orbi" src="assets/img/orbi-tinkering.webp" alt="Orbi, holding a wrench">
+    <div class="settings-panel">
+      <span class="eyebrow">SETTINGS</span>
+      <div class="tabs settings-tabs" role="tablist">
+        <button type="button" class="tab focusable" id="stab-general" role="tab" data-group="settings-tabs" data-tab="general">General</button>
+        <button type="button" class="tab focusable" id="stab-apps" role="tab" data-group="settings-tabs" data-tab="apps">Show &amp; hide apps</button>
+      </div>
+      <p id="settings-desc"></p>
+      <div id="settings-general" class="settings-list"></div>
+      <div id="settings-grid" class="settings-grid"></div>
+      <div class="settings-footer">
+        <span id="settings-summary"></span>
+        <button type="button" class="done-btn focusable" id="btn-done" data-group="settings-footer">Done</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== IDLE ===================== -->
+  <section id="screen-idle" class="screen" aria-label="Idle">
+    <div class="idle-wander">
+      <span class="idle-time" id="idle-time">--:--</span>
+      <span class="idle-date" id="idle-date"></span>
+      <div class="idle-orbi">
+        <img src="assets/img/orbi-sleeping.webp" alt="Orbi asleep">
+        <span class="zz zz1" aria-hidden="true">z</span>
+        <span class="zz zz2" aria-hidden="true">z</span>
+        <span class="zz zz3" aria-hidden="true">Z</span>
+      </div>
+      <span class="idle-hint">Press any button to wake Polaris</span>
+    </div>
+  </section>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="js/platform.js"></script>
+<script src="js/store.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/home.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

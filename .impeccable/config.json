@@ -1,0 +1,32 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-11-18T22:46:47.541Z",
+        "reason": "Same as Inter: approved Polaris design body face"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "launcher/polaris/app/index.html"
+        ],
+        "createdAt": "2026-11-18T22:46:47.565Z",
+        "reason": "Intentional: teal focus halo is the TV-remote focus indicator in the user-approved Polaris design, needed for 10-foot legibility; star/loader glows are literal light sources"
+      },
+      {
+        "rule": "buried-raster",
+        "value": "*",
+        "files": [
+          "launcher/polaris/app/index.html"
+        ],
+        "createdAt": "2026-11-18T22:46:47.577Z",
+        "reason": "False positive: rasters at opacity 0 are state-dependent (Orbi-on-planet shows on the home screen; inactive screens are hidden), not buried under a wash"
+      }
+    ]
+  }
+}
