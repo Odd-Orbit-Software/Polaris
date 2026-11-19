@@ -17,7 +17,8 @@
       choices: IDLE_CHOICES, label: function (v) { return v + (v === 1 ? ' minute' : ' minutes'); } },
     { key: 'replaceHome', type: 'switch', name: 'Replace LG home', hint: 'The remote’s Home button opens Polaris. Press Back twice to reach LG’s home' },
     { key: 'splash', type: 'switch', name: 'Welcome screen', hint: 'Show Orbi’s welcome when the TV turns on' },
-    { key: 'clock24', type: 'switch', name: '24-hour clock', hint: 'Off shows 12-hour time with am / pm' }
+    { key: 'clock24', type: 'switch', name: '24-hour clock', hint: 'Off shows 12-hour time with am / pm' },
+    { key: 'showTips', type: 'switch', name: 'Tips from Orbi', hint: 'Tips and the Back hint on the home screen. Off for a cleaner screen' }
   ];
 
   var DESC = {

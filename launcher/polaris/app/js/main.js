@@ -75,7 +75,7 @@
 
   function startSplash() {
     clearTimeout(splashTimer);
-    if (Store.get('splash') === false) { show('home'); return; }
+    if (Store.get('splash') === false) { show('home'); global.Home.showTip(); return; }
     screen = 'splash';
     document.body.setAttribute('data-screen', 'splash');
     var started = Date.now();
@@ -89,7 +89,7 @@
 
   function endSplash() {
     clearTimeout(splashTimer);
-    if (screen === 'splash') show('home');
+    if (screen === 'splash') { show('home'); global.Home.showTip(); }
   }
 
   // ---------- Idle ----------
@@ -128,49 +128,88 @@
 
   function back() {
     if (screen === 'settings') { show('home'); return; }
+    if (global.Home.isMoving()) { global.Home.endMove(); return; }
+    // Back first takes you to the start of the row, then to your first app…
+    if (global.Home.backToStart()) { lastBack = 0; return; }
+    // …and only from there does Back twice go to the LG home.
     var now = Date.now();
     if (now - lastBack < BACK_TWICE_MS) { lastBack = 0; hideToast(); exit(); return; }
     lastBack = now;
-    toast('Press Back again to close Polaris');
+    toast('Press Back again to go to the LG home');
   }
 
   // ---------- Keys ----------
   document.addEventListener('keydown', function (e) { handleKey(e.keyCode, e); });
+  document.addEventListener('keyup', function (e) { if (e.keyCode === KEY.OK) okUp(); });
+
+  // OK on an app tile acts on release, so holding OK can pick the app up to move it instead.
+  // A hold only counts once the remote's key-repeat proves the button is held; if a remote never
+  // sends the release, the press still acts after 900 ms.
+  var okPress = null;
+  function okDown(cur, e) {
+    if (e.repeat) {
+      if (okPress && !okPress.held && global.Home.startMove(okPress.el)) { okPress.held = true; clearTimeout(okPress.timer); }
+      return;
+    }
+    if (global.Home.isMoving()) { global.Home.endMove(); return; }
+    // The focused element was rebuilt away (e.g. a shelf refresh): recover focus, don't act.
+    if (cur && !cur.isConnected) { Nav.recover(); return; }
+    if (!cur) return;
+    if (screen === 'home' && global.Home.isAppTile(cur)) {
+      okPress = { el: cur, held: false };
+      okPress.timer = setTimeout(function () { var p = okPress; okPress = null; if (p && !p.held && p.el.isConnected) p.el.click(); }, 900);
+      return;
+    }
+    cur.click();
+  }
+  function okUp() {
+    var p = okPress; okPress = null;
+    if (!p) return;
+    clearTimeout(p.timer);
+    if (!p.held && p.el.isConnected) p.el.click();
+  }
 
   function handleKey(code, e) {
     if (screen === 'idle') { e.preventDefault(); show(beforeIdle); return; }
     if (screen === 'splash') { e.preventDefault(); endSplash(); return; }
     resetIdle();
     if (code !== KEY.BACK && code !== KEY.ESC && code !== KEY.BACKSPACE) lastBack = 0;
+    global.Home.hideTip();
 
     var cur = Nav.current();
+    var moving = global.Home.isMoving();
     switch (code) {
       case KEY.LEFT: case KEY.RIGHT:
         e.preventDefault();
-        if (cur && typeof cur.__adjust === 'function') cur.__adjust(code === KEY.LEFT ? -1 : 1);
+        if (moving) global.Home.moveBy(code === KEY.LEFT ? -1 : 1);
+        else if (cur && typeof cur.__adjust === 'function') cur.__adjust(code === KEY.LEFT ? -1 : 1);
         else Nav.move(code === KEY.LEFT ? 'left' : 'right');
         break;
-      case KEY.UP: e.preventDefault(); Nav.move('up'); break;
-      case KEY.DOWN: e.preventDefault(); Nav.move('down'); break;
+      case KEY.UP: e.preventDefault(); if (!moving) Nav.move('up'); break;
+      case KEY.DOWN: e.preventDefault(); if (!moving) Nav.move('down'); break;
       case KEY.OK:
         e.preventDefault(); // stop the browser's own Enter-click so actions don't fire twice
-        // The focused element was rebuilt away (e.g. a shelf refresh): recover focus, don't act.
-        if (cur && !cur.isConnected) { Nav.recover(); break; }
-        if (cur) cur.click();
+        okDown(cur, e);
         break;
       case KEY.BACK: case KEY.ESC: case KEY.BACKSPACE:
         e.preventDefault();
-        back();
+        if (!e.repeat) back();
         break;
       default: break;
     }
   }
 
-  // Testing aid: ?keys=up,right,ok,back replays remote presses after start-up.
+  // Testing aid: ?keys=up,right,ok,hold,back replays remote presses after start-up
+  // (ok = press and release; hold = press, key-repeat, release).
   function replayKeys(list) {
-    var map = { left: KEY.LEFT, right: KEY.RIGHT, up: KEY.UP, down: KEY.DOWN, ok: KEY.OK, back: KEY.ESC };
-    var noop = { preventDefault: function () {} };
-    list.split(',').forEach(function (k) { if (map[k]) handleKey(map[k], noop); });
+    var map = { left: KEY.LEFT, right: KEY.RIGHT, up: KEY.UP, down: KEY.DOWN, back: KEY.ESC };
+    var press = { preventDefault: function () {} };
+    var repeat = { preventDefault: function () {}, repeat: true };
+    list.split(',').forEach(function (k) {
+      if (k === 'ok') { handleKey(KEY.OK, press); okUp(); }
+      else if (k === 'hold') { handleKey(KEY.OK, press); handleKey(KEY.OK, repeat); okUp(); }
+      else if (map[k]) handleKey(map[k], press);
+    });
   }
 
   ['mousemove', 'mousedown', 'wheel'].forEach(function (type) {

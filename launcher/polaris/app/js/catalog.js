@@ -102,8 +102,14 @@
     setHidden: function (ids) { Store.set('hidden', ids); },
     visibleApps: function () {
       var hidden = this.hiddenIds();
-      return state.apps.filter(function (a) { return hidden.indexOf(a.id) < 0; });
+      var order = Store.get('appOrder') || [];
+      var list = state.apps.filter(function (a) { return hidden.indexOf(a.id) < 0; });
+      // The user's order first; apps not in it (e.g. newly installed) keep the TV's order after them.
+      return list.map(function (a, i) { var o = order.indexOf(a.id); return { a: a, k: o < 0 ? 100000 + i : o }; })
+        .sort(function (x, y) { return x.k - y.k; }).map(function (x) { return x.a; });
     },
+    /** Save the order of the visible apps (ids), keeping hidden apps' positions out of the way. */
+    setOrder: function (ids) { Store.set('appOrder', ids); },
     lastInputId: function () { return Store.get('lastInput') || null; }
   };
 })(window);

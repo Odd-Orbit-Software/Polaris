@@ -106,7 +106,6 @@ body[data-screen="splash"] .splash-loading { animation: fade-up 0.8s ease-out 1s
 .tabs { display: flex; margin-bottom: 20px; }
 .tab { position: relative; height: 44px; padding: 0 22px; border-radius: 22px; border: 2px solid var(--outline); color: var(--muted); font-family: Outfit, sans-serif; font-size: 22px; font-weight: 500; margin-right: 12px; }
 .tab.is-selected { background: #262B48; border-color: #262B48; color: var(--text); font-weight: 600; }
-.tab.is-selected::after { content: ""; position: absolute; left: 22px; right: 22px; bottom: 5px; height: 3px; border-radius: 2px; background: var(--accent); }
 .shelf-status { align-self: center; margin-left: 18px; font-size: 18px; color: var(--gold); opacity: 0; transition: opacity 0.3s ease; }
 .shelf-status.is-shown { opacity: 1; }
 
@@ -171,6 +170,26 @@ body[data-screen="splash"] .splash-loading { animation: fade-up 0.8s ease-out 1s
 .input-port { display: block; margin-top: 1px; font-size: 18px; color: var(--muted); }
 
 .key-hint { position: absolute; left: 96px; bottom: 30px; display: flex; align-items: center; font-size: 20px; color: var(--muted); }
+/* Key hint follows Settings → Tips from Orbi; it steps aside while a tip shows */
+.key-hint { transition: opacity 0.3s ease; }
+.no-tips .key-hint, .tip-shown .key-hint { opacity: 0; }
+
+/* Orbi's tip: bottom-left, one per start, auto-hides */
+.orbi-tip { position: absolute; left: 96px; bottom: 22px; display: flex; align-items: flex-end; opacity: 0; transform: translateY(16px); transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); pointer-events: none; }
+.tip-shown .orbi-tip { opacity: 1; transform: translateY(0); }
+.orbi-tip img { height: 92px; width: auto; margin-right: 10px; }
+.orbi-tip-bubble { margin-bottom: 18px; padding: 12px 20px; border-radius: 16px 16px 16px 4px; background: rgba(23, 26, 43, 0.95); border: 1px solid var(--line-3); font-size: 21px; }
+.orbi-tip-label { margin-right: 10px; font-family: Outfit, sans-serif; font-weight: 600; color: var(--gold); }
+
+/* Moving an app (hold OK): the tile lifts with a gold outline */
+.app-tile.is-moving, .app-tile.is-moving.is-focused { box-shadow: 0 0 0 4px var(--gold), 0 12px 32px rgba(0, 0, 0, 0.5); transform: translateY(-10px) scale(1.06); }
+
+/* Icons-only mode: the focused app still shows its name */
+.no-app-names .app-tile.is-focused .app-label { display: block; font-size: 18px; }
+.no-app-names .app-tile.is-focused .app-icon { width: 64px; height: 64px; border-radius: 16px; margin-bottom: 6px; }
+.no-app-names .app-tile.is-focused .app-icon img { width: 64px; height: 64px; }
+.no-app-names .app-tile.is-focused .app-badge { width: 44px; height: 44px; font-size: 20px; margin-bottom: 6px; }
+
 .key { padding: 3px 10px; border-radius: 8px; border: 1px solid var(--line-3); color: var(--text); margin-right: 8px; }
 .key + .key { margin-left: -2px; }
 .key:last-of-type { margin-right: 12px; }
@@ -186,11 +205,11 @@ body[data-screen="splash"] .splash-loading { animation: fade-up 0.8s ease-out 1s
 .settings-grid-viewport { margin: 14px -12px 0; padding: 12px; max-height: 394px; overflow: hidden; }
 .settings-grid-viewport.has-more-below { -webkit-mask-image: linear-gradient(to bottom, #000 85%, transparent); mask-image: linear-gradient(to bottom, #000 85%, transparent); }
 .settings-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-gap: 14px; transition: transform 0.25s ease; }
-.settings-list { display: grid; grid-template-columns: minmax(0, 1fr); grid-gap: 14px; margin-top: 26px; }
+.settings-list { display: grid; grid-template-columns: minmax(0, 1fr); grid-gap: 10px; margin-top: 26px; }
 #screen-settings[data-tab="general"] .settings-grid-viewport, #screen-settings[data-tab="apps"] #settings-general { display: none; }
 
 /* General settings rows: label + hint on the left, switch or ◀ value ▶ on the right */
-.setting-row { height: 84px; padding: 0 26px; border-radius: 18px; border: 2px solid var(--line-2); background: #1F2340; display: flex; align-items: center; justify-content: space-between; text-align: left; }
+.setting-row { height: 76px; padding: 0 26px; border-radius: 18px; border: 2px solid var(--line-2); background: #1F2340; display: flex; align-items: center; justify-content: space-between; text-align: left; }
 .setting-row.is-focused { transform: scale(1.015); }
 .setting-name { display: block; font-size: 22px; font-weight: 500; }
 .setting-hint { display: block; margin-top: 3px; font-size: 20px; color: var(--muted); }

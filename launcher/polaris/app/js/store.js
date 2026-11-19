@@ -13,6 +13,9 @@
     splash: true,         // welcome splash on start-up
     replaceHome: true,    // remote's Home button brings back Polaris (helper service)
     clock24: true,        // 24-hour clock
+    appOrder: null,       // app ids in the user's chosen order (hold OK on an app to move it)
+    showTips: true,       // Orbi's tips and the key hint
+    tipsSeen: 0,          // how many of Orbi's tips have been shown
     lastInput: null
   };
 

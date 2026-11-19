@@ -406,6 +406,79 @@
     });
   }
 
+  // ---------- Reordering apps: hold OK on an app, Left/Right to move, OK or Back to place ----------
+  var movingKey = null;
+  function isAppTile(t) { return !!(t && t.classList && t.classList.contains('app-tile') && !t.classList.contains('app-tile--edit')); }
+  function tileFor(key) { return key ? document.querySelector('#row-apps [data-key="' + key + '"]') : null; }
+
+  function startMove(tile) {
+    if (!isAppTile(tile) || movingKey) return false;
+    movingKey = tile.getAttribute('data-key');
+    tile.classList.add('is-moving');
+    global.Polaris.toast('Move with left and right · OK to place');
+    return true;
+  }
+
+  function moveBy(dir) {
+    if (!movingKey) return;
+    var ids = Catalog.visibleApps().map(function (a) { return a.id; });
+    var id = movingKey.slice('app:'.length);
+    var i = ids.indexOf(id), j = i + dir;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    ids.splice(i, 1); ids.splice(j, 0, id);
+    Catalog.setOrder(ids);
+    renderApps(); // keeps focus on the same tile (by key)
+    var tile = tileFor(movingKey);
+    if (tile) { tile.classList.add('is-moving'); global.Nav.focus(tile); }
+  }
+
+  function endMove() {
+    if (!movingKey) return false;
+    var tile = tileFor(movingKey);
+    if (tile) tile.classList.remove('is-moving');
+    movingKey = null;
+    global.Polaris.toast('Order saved');
+    return true;
+  }
+
+  // ---------- Back: start of the row, then the first app (only then does Back-twice exit) ----------
+  function backToStart() {
+    var cur = global.Nav.current();
+    if (!cur || !cur.isConnected) return false;
+    var track = cur.parentNode;
+    if (track && track.classList && track.classList.contains('row-track') && track.firstElementChild !== cur) {
+      global.Nav.focus(track.firstElementChild);
+      return true;
+    }
+    var firstApp = document.querySelector('#row-apps .app-tile');
+    if (firstApp && cur !== firstApp) { global.Nav.focus(firstApp); return true; }
+    return false;
+  }
+
+  // ---------- Tips from Orbi: one per start, until each has been shown once ----------
+  var TIPS = [
+    'Hold OK on an app to move it.',
+    'Press Back to jump to the start of a row.',
+    'Press Back twice to go to the LG home.',
+    'The gear opens Settings: hide apps, the screensaver and more.'
+  ];
+  var tipTimer = null;
+  function showTip() {
+    if (Store.get('showTips') === false) return;
+    var n = Store.get('tipsSeen') || 0;
+    if (n >= TIPS.length) return;
+    document.getElementById('orbi-tip-text').textContent = TIPS[n];
+    Store.set('tipsSeen', n + 1);
+    document.getElementById('screen-home').classList.add('tip-shown');
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(hideTip, 12000);
+  }
+  function hideTip() { document.getElementById('screen-home').classList.remove('tip-shown'); }
+  function applyTips() {
+    document.getElementById('screen-home').classList.toggle('no-tips', Store.get('showTips') === false);
+    if (Store.get('showTips') === false) hideTip();
+  }
+
   function applyAppNames() {
     document.getElementById('screen-home').classList.toggle('no-app-names', Store.get('showAppNames') === false);
   }
@@ -417,6 +490,7 @@
       document.getElementById('tab-added').addEventListener('click', function () { setMode('added'); });
       document.getElementById('btn-settings').addEventListener('click', function () { global.Polaris.show('settings', { tab: 'general' }); });
       applyAppNames();
+      applyTips();
       global.Nav.onChange(onFocusChange);
       // Magic Remote wheel: scroll the row under the pointer.
       document.addEventListener('wheel', function (e) {
@@ -431,6 +505,7 @@
       Store.onChange(function (key) {
         if (key === 'showContinue') renderCards();
         if (key === 'showAppNames') applyAppNames();
+        if (key === 'showTips') applyTips();
         if (key === 'clock24') tickClock();
       });
       this.render();
@@ -438,6 +513,14 @@
     render: function () { renderCards(); renderApps(); renderInputs(); },
     refreshApps: renderApps,
     loadShelves: loadShelves,
+    isAppTile: isAppTile,
+    startMove: startMove,
+    moveBy: moveBy,
+    endMove: endMove,
+    isMoving: function () { return !!movingKey; },
+    backToStart: backToStart,
+    showTip: showTip,
+    hideTip: hideTip,
     /** Calls fn once the current shelf load has finished (or straight away if none is running). */
     whenShelvesLoaded: function (fn) { if (shelves || demo || !Platform.isWebOS) fn(); else shelfListeners.push(fn); }
   };
