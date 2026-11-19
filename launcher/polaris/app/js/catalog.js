@@ -14,8 +14,11 @@
     'amazon': { mono: 'P', color: M }, 'com.apple.appletv': { mono: 'A', color: W }, 'org.jellyfin.webos': { mono: 'J', color: V }
   };
 
-  // Shown by default; everything else starts hidden until switched on in Settings → Apps.
+  // Default visibility (until the user changes anything in Settings → Show & hide apps):
+  // these are shown; other store apps are shown too, so newly installed apps appear; LG system apps
+  // and the ones in DEFAULT_HIDDEN start hidden.
   var DEFAULT_SHOWN = ['org.moonfin.webos', 'tonalo', 'youtube.leanback.v4', 'com.crunchyroll.webapp', 'amazon', 'com.apple.appletv'];
+  var DEFAULT_HIDDEN = ['org.webosbrew.hbchannel', 'org.jellyfin.webos'];
   // Never listed (Polaris itself; inputs have their own row).
   var EXCLUDE = [Platform.APP_ID, 'com.webos.app.hdmi1', 'com.webos.app.hdmi2', 'com.webos.app.hdmi3', 'com.webos.app.hdmi4'];
 
@@ -48,7 +51,8 @@
       name: lp.title || lp.id,
       icon: lp.icon && lp.icon.indexOf('data:') === 0 ? lp.icon : (lp.largeIcon || lp.icon || lp.mediumLargeIcon || null),
       iconBg: lp.iconColor || null,
-      params: lp.params || null
+      params: lp.params || null,
+      systemApp: !!lp.systemApp
     });
   }
 
@@ -89,13 +93,17 @@
     hiddenIds: function () {
       var h = Store.get('hidden');
       if (Array.isArray(h)) return h;
-      return state.apps.filter(function (a) { return DEFAULT_SHOWN.indexOf(a.id) < 0; }).map(function (a) { return a.id; });
+      return state.apps.filter(function (a) {
+        if (DEFAULT_SHOWN.indexOf(a.id) >= 0) return false;
+        // Live list: hide LG system apps; browser fallback list has no flag, so hide the non-defaults.
+        return state.live.apps ? (a.systemApp || DEFAULT_HIDDEN.indexOf(a.id) >= 0) : true;
+      }).map(function (a) { return a.id; });
     },
     setHidden: function (ids) { Store.set('hidden', ids); },
     visibleApps: function () {
       var hidden = this.hiddenIds();
       return state.apps.filter(function (a) { return hidden.indexOf(a.id) < 0; });
     },
-    lastInputId: function () { return Store.get('lastInput') || 'com.webos.app.hdmi2'; }
+    lastInputId: function () { return Store.get('lastInput') || null; }
   };
 })(window);

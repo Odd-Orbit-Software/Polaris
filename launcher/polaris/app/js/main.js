@@ -25,7 +25,10 @@
   }
 
   var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, OK: 13, BACK: 461, ESC: 27, BACKSPACE: 8 };
-  var SPLASH_MS = Number(param('splash')) || 2200;
+  // Splash: at least SPLASH_MIN_MS (Orbi's wave), then as soon as the shelves are loaded, at most SPLASH_MAX_MS.
+  var SPLASH_MIN_MS = 1800;
+  var SPLASH_MAX_MS = Number(param('splash')) || 3500;
+  var SPLASH_MS = SPLASH_MAX_MS; // used by the perf test's start delay
   var BACK_TWICE_MS = 2000;
   var TV_SCREENSAVER_AFTER_MS = 60 * 60 * 1000; // after 1 h on Polaris's idle screen, let the TV's own power-saving take over
   var FOCUS_IN = { home: '#row-apps .focusable', general: '#settings-general .focusable', apps: '#settings-grid .focusable' };
@@ -75,7 +78,13 @@
     if (Store.get('splash') === false) { show('home'); return; }
     screen = 'splash';
     document.body.setAttribute('data-screen', 'splash');
-    splashTimer = setTimeout(endSplash, SPLASH_MS);
+    var started = Date.now();
+    splashTimer = setTimeout(endSplash, SPLASH_MAX_MS);
+    global.Home.whenShelvesLoaded(function () {
+      var wait = SPLASH_MIN_MS - (Date.now() - started);
+      clearTimeout(splashTimer);
+      splashTimer = setTimeout(endSplash, Math.max(0, Math.min(wait, SPLASH_MAX_MS)));
+    });
   }
 
   function endSplash() {
@@ -145,6 +154,8 @@
       case KEY.DOWN: e.preventDefault(); Nav.move('down'); break;
       case KEY.OK:
         e.preventDefault(); // stop the browser's own Enter-click so actions don't fire twice
+        // The focused element was rebuilt away (e.g. a shelf refresh): recover focus, don't act.
+        if (cur && !cur.isConnected) { Nav.recover(); break; }
         if (cur) cur.click();
         break;
       case KEY.BACK: case KEY.ESC: case KEY.BACKSPACE:

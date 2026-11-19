@@ -58,7 +58,7 @@
 
   <!-- ===================== SPLASH ===================== -->
   <section id="screen-splash" class="screen" aria-label="Welcome">
-    <img class="splash-orbi" src="assets/img/orbi-welcome.webp" alt="Orbi waving hello">
+    <img class="splash-orbi" src="assets/img/orbi-welcome.webp" alt="">
     <div class="splash-text">
       <div class="splash-brand">
         <img src="assets/img/mark.webp" alt="">
@@ -84,10 +84,6 @@
           <span class="clock-time" id="home-time">--:--</span>
           <span class="clock-date" id="home-date"></span>
         </div>
-        <button type="button" class="pill-btn focusable" id="btn-tvhome" data-group="header">
-          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 L12 4 L21 11"></path><path d="M5 10 V20 H19 V10"></path></svg>
-          <span>TV home</span>
-        </button>
         <button type="button" class="icon-btn focusable" id="btn-settings" data-group="header" aria-label="Settings">
           <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg>
         </button>
@@ -95,9 +91,10 @@
     </header>
 
     <section class="home-row" id="continue-row">
-      <div class="tabs" role="tablist">
-        <button type="button" class="tab focusable" id="tab-continue" role="tab" data-group="tabs" data-mode="continue">Continue</button>
-        <button type="button" class="tab focusable" id="tab-added" role="tab" data-group="tabs" data-mode="added">Just added</button>
+      <div class="tabs" role="tablist" aria-label="Shelves">
+        <button type="button" class="tab focusable" id="tab-continue" role="tab" aria-selected="true" data-group="tabs" data-mode="continue">Continue</button>
+        <button type="button" class="tab focusable" id="tab-added" role="tab" aria-selected="false" data-group="tabs" data-mode="added">Just added</button>
+        <span class="shelf-status" id="shelf-status" role="status"></span>
       </div>
       <div class="row-viewport row-viewport--cards"><div class="cards row-track" id="row-cards"></div></div>
     </section>
@@ -112,21 +109,21 @@
       <div class="inputs" id="row-inputs"></div>
     </section>
 
-    <div class="key-hint"><span class="key">Back</span><span class="key">Back</span>Press twice to close to TV home</div>
+    <div class="key-hint"><span class="key">Back</span><span class="key">Back</span>Press twice to go to the LG home</div>
   </section>
 
   <!-- ===================== SETTINGS ===================== -->
   <section id="screen-settings" class="screen" aria-label="Settings">
-    <img class="settings-orbi" src="assets/img/orbi-tinkering.webp" alt="Orbi, holding a wrench">
+    <img class="settings-orbi" src="assets/img/orbi-tinkering.webp" alt="">
     <div class="settings-panel">
-      <span class="eyebrow">SETTINGS</span>
-      <div class="tabs settings-tabs" role="tablist">
-        <button type="button" class="tab focusable" id="stab-general" role="tab" data-group="settings-tabs" data-tab="general">General</button>
-        <button type="button" class="tab focusable" id="stab-apps" role="tab" data-group="settings-tabs" data-tab="apps">Show &amp; hide apps</button>
+      <h1 class="settings-title">Settings</h1>
+      <div class="tabs settings-tabs" role="tablist" aria-label="Settings sections">
+        <button type="button" class="tab focusable" id="stab-general" role="tab" aria-selected="true" data-group="settings-tabs" data-tab="general">General</button>
+        <button type="button" class="tab focusable" id="stab-apps" role="tab" aria-selected="false" data-group="settings-tabs" data-tab="apps">Show &amp; hide apps</button>
       </div>
       <p id="settings-desc"></p>
       <div id="settings-general" class="settings-list"></div>
-      <div id="settings-grid" class="settings-grid"></div>
+      <div class="scroll-viewport settings-grid-viewport"><div id="settings-grid" class="settings-grid"></div></div>
       <div class="settings-footer">
         <span id="settings-summary"></span>
         <button type="button" class="done-btn focusable" id="btn-done" data-group="settings-footer">Done</button>
@@ -140,7 +137,7 @@
       <span class="idle-time" id="idle-time">--:--</span>
       <span class="idle-date" id="idle-date"></span>
       <div class="idle-orbi">
-        <img src="assets/img/orbi-sleeping.webp" alt="Orbi asleep">
+        <img src="assets/img/orbi-sleeping.webp" alt="">
         <span class="zz zz1" aria-hidden="true">z</span>
         <span class="zz zz2" aria-hidden="true">z</span>
         <span class="zz zz3" aria-hidden="true">Z</span>

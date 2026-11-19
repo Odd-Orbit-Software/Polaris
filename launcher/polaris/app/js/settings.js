@@ -6,14 +6,16 @@
   var tab = 'general';
 
   var IDLE_CHOICES = [1, 2, 3, 5, 10, 15, 30];
+  var ARROW = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 L8 12 L15 19"></path></svg>';
 
-  // Each general setting: a switch (OK toggles) or a stepper (OK / Right = next, Left = previous).
+  // Each general setting: a switch (OK toggles) or a stepper (Left/Right step and stop at the
+  // ends; OK steps forward and wraps).
   var GENERAL = [
     { key: 'showContinue', type: 'switch', name: 'Continue row', hint: 'Show Continue and Just added at the top of the home screen' },
     { key: 'showAppNames', type: 'switch', name: 'App names', hint: 'Show the name under each app icon. Off shows icons only' },
-    { key: 'idleMinutes', type: 'stepper', name: 'Screensaver', hint: 'Polaris’s OLED-safe idle screen after this long untouched',
+    { key: 'idleMinutes', type: 'stepper', name: 'Screensaver', hint: 'Left or right to change · OLED-safe idle screen after this long',
       choices: IDLE_CHOICES, label: function (v) { return v + (v === 1 ? ' minute' : ' minutes'); } },
-    { key: 'replaceHome', type: 'switch', name: 'Replace LG home', hint: 'The remote’s Home button opens Polaris. Reach LG’s home with TV home or Back twice' },
+    { key: 'replaceHome', type: 'switch', name: 'Replace LG home', hint: 'The remote’s Home button opens Polaris. Press Back twice to reach LG’s home' },
     { key: 'splash', type: 'switch', name: 'Welcome screen', hint: 'Show Orbi’s welcome when the TV turns on' },
     { key: 'clock24', type: 'switch', name: '24-hour clock', hint: 'Off shows 12-hour time with am / pm' }
   ];
@@ -23,8 +25,13 @@
     apps: 'Hidden apps stay installed. They just won’t appear on your launcher.'
   };
 
-  function focusKeyOf(el) { return el ? el.getAttribute('data-key') : null; }
+  function nearestChoice(choices, v) {
+    var best = choices[0];
+    choices.forEach(function (c) { if (Math.abs(c - v) < Math.abs(best - v)) best = c; });
+    return best;
+  }
 
+  function focusKeyOf(el) { return el ? el.getAttribute('data-key') : null; }
   function refocus(container, key) {
     if (!key) return;
     var el = container.querySelector('[data-key="' + key + '"]');
@@ -56,19 +63,20 @@
         row.appendChild(sw);
         row.addEventListener('click', function () { Store.set(s.key, !on); renderGeneral(); });
       } else {
-        var idx = Math.max(0, s.choices.indexOf(value));
+        var current = nearestChoice(s.choices, Number(value) || s.choices[0]);
+        if (current !== value) Store.set(s.key, current); // snap an unexpected stored value
+        var idx = s.choices.indexOf(current);
+        row.setAttribute('aria-label', s.name + ', ' + s.label(current) + '. Use left and right to change.');
         var stepper = document.createElement('span');
         stepper.className = 'stepper';
-        stepper.innerHTML = '<span class="arrow" aria-hidden="true">◀</span><span class="value"></span><span class="arrow" aria-hidden="true">▶</span>';
-        stepper.querySelector('.value').textContent = s.label(s.choices[idx]);
+        stepper.innerHTML = '<span class="arrow arrow--prev" aria-hidden="true">' + ARROW + '</span><span class="value"></span><span class="arrow arrow--next" aria-hidden="true">' + ARROW + '</span>';
+        stepper.querySelector('.value').textContent = s.label(current);
+        stepper.querySelector('.arrow--prev').classList.toggle('is-end', idx === 0);
+        stepper.querySelector('.arrow--next').classList.toggle('is-end', idx === s.choices.length - 1);
         row.appendChild(stepper);
-        var step = function (dir) {
-          var next = (idx + dir + s.choices.length) % s.choices.length;
-          Store.set(s.key, s.choices[next]);
-          renderGeneral();
-        };
-        row.__adjust = step; // Left/Right on the remote (see main.js)
-        row.addEventListener('click', function () { step(1); });
+        var set = function (next) { if (next !== idx) { Store.set(s.key, s.choices[next]); renderGeneral(); } };
+        row.__adjust = function (dir) { set(Math.max(0, Math.min(s.choices.length - 1, idx + dir))); }; // Left/Right (main.js)
+        row.addEventListener('click', function () { set((idx + 1) % s.choices.length); });
       }
       list.appendChild(row);
     });
@@ -96,6 +104,7 @@
       grid.appendChild(row);
     });
     refocus(grid, focused);
+    scrollGrid(global.Nav.current());
   }
 
   function toggle(id) {
@@ -106,6 +115,24 @@
     renderApps();
     renderSummary();
     global.Home.refreshApps();
+  }
+
+  // The app grid shows 4 rows; with more apps it scrolls by whole rows to keep the focused one in view.
+  function scrollGrid(focused) {
+    var grid = document.getElementById('settings-grid');
+    if (!focused || focused.parentNode !== grid) return;
+    var viewport = grid.parentNode;
+    var rowStep = grid.children.length > 4 ? grid.children[4].offsetTop - grid.children[0].offsetTop : 0;
+    if (!rowStep) { grid.style.transform = ''; grid.__shift = 0; return; }
+    var shift = grid.__shift || 0;
+    var top = focused.offsetTop, bottom = top + focused.offsetHeight;
+    var visible = viewport.clientHeight - 2 * 8;
+    if (top - shift < 0) shift = Math.floor(top / rowStep) * rowStep;
+    else if (bottom - shift > visible) shift = Math.ceil((bottom - visible) / rowStep) * rowStep;
+    grid.__shift = Math.max(0, shift);
+    grid.style.transform = grid.__shift ? 'translateY(' + (-grid.__shift) + 'px)' : '';
+    viewport.classList.toggle('has-more-below', grid.offsetHeight - grid.__shift > visible + 4);
+    viewport.classList.toggle('has-more-above', grid.__shift > 0);
   }
 
   function renderSummary() {
@@ -121,10 +148,26 @@
   function setTab(name) {
     tab = name === 'apps' ? 'apps' : 'general';
     document.getElementById('screen-settings').setAttribute('data-tab', tab);
-    document.getElementById('stab-general').classList.toggle('is-selected', tab === 'general');
-    document.getElementById('stab-apps').classList.toggle('is-selected', tab === 'apps');
+    ['general', 'apps'].forEach(function (t) {
+      var b = document.getElementById(t === 'general' ? 'stab-general' : 'stab-apps');
+      b.classList.toggle('is-selected', t === tab);
+      b.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+    });
     document.getElementById('settings-desc').textContent = DESC[tab];
+    var grid = document.getElementById('settings-grid');
+    grid.__shift = 0; grid.style.transform = '';
     renderGeneral(); renderApps(); renderSummary();
+  }
+
+  // Tabs switch when focused (after a short pause), like the home screen's shelves.
+  var tabTimer = null;
+  function onFocusChange(focused) {
+    scrollGrid(focused);
+    clearTimeout(tabTimer);
+    var t = focused.getAttribute && focused.getAttribute('data-tab');
+    if (t && t !== tab && document.body.getAttribute('data-screen') === 'settings') {
+      tabTimer = setTimeout(function () { setTab(t); }, 250);
+    }
   }
 
   global.Settings = {
@@ -132,6 +175,7 @@
       document.getElementById('btn-done').addEventListener('click', function () { global.Polaris.show('home'); });
       document.getElementById('stab-general').addEventListener('click', function () { setTab('general'); });
       document.getElementById('stab-apps').addEventListener('click', function () { setTab('apps'); });
+      global.Nav.onChange(onFocusChange);
       setTab('general');
     },
     setTab: setTab,

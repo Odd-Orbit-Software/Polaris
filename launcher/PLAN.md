@@ -200,6 +200,8 @@ The remote's Home button is handled by the TV itself; apps never receive it.
 | 4 ✅ | Service: elevation, `listApps`, persistent (keep-alive activity), Home-button redirect, power-on launch, "Replace LG home" setting; boot hook; TV screensaver hold | — | Done 2026-11-19. Tested: Home → Polaris; "TV home" → LG home stays; reboot; wake from standby |
 | 5 ✅ | Shelves from Jellyfin (user login; standard `Authorization` header), Audiobookshelf (token) and Navidrome (Subsonic salted token). Mixed by recency, 12 per shelf, covers as data URIs. Credentials root-only on the TV (`/var/lib/polaris/servers.json`, from the git-ignored `servers.secret.json`). Rows scroll sideways by whole items: 3 cards, no partial cards | — | Done 2026-11-19 |
 | 6 | Polish, standby-overnight test (reboot and wake already tested in Phase 4); update `restore.sh` coverage | 30 min | Survives a night in standby |
+| 6a ✅ | UI/UX review fixes (critique 2026-11-19, 24/40): spatial nav (nearest row first, band-strict up/down, lost-focus recovery, selected-tab landing); loading skeletons and focusable empty/error panels with retry; partial-outage line; splash waits for shelves (1.8–3.5 s); 'Opening…' feedback; 20 px type floor and contrast-passing greys; tabs switch on focus with quiet selected style; TV home button removed (Back twice); clickable row arrows and wheel; scrolling settings grid; store apps shown by default | — | Done 2026-11-19 |
+| 6b | Persona round: power user and first-timer fixes (app reordering, Back to jump to row start, discoverability, setup path) | ~1–2 h | Next |
 | 7 | Feature backlog (agreed 2026-11-19); see section 6 | per feature | Each feature tested on the TV |
 
 **Rollback:**
