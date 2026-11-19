@@ -9,7 +9,7 @@ All scripts read it.
 | Path | What it does |
 |---|---|
 | `backup.sh` | Backs up everything writable on the TV (`/var`, `/var/db`, `/media/developer`) plus a snapshot of the TV's setup, to `backups/<timestamp>/` (+ `latest` link) |
-| `restore.sh [--full] [--yes] [dir]` | Core: puts back `/var/luna/preferences`, `/var/lib/webosbrew` and `/home/root` exactly as backed up, then reboots. `--full` also restores all of `/var`, the TV's internal database and Homebrew |
+| `restore.sh [--full] [--yes] [dir]` | Core: puts back `/var/luna/preferences`, `/var/lib/webosbrew`, `/home/root` and Polaris's settings (`/var/lib/polaris`) exactly as backed up, then reboots. It removes the Polaris boot hook and settings if they weren't there at backup time. `--full` also restores all of `/var`, the TV's internal database and Homebrew |
 | `tools/50-block-lg-telemetry` | Homebrew startup script: blocks 16 LG ad and tracking servers through the hosts file (installed at `/var/lib/webosbrew/init.d/`) |
 | `tools/dnslog.py` | Passive DNS logger (Python 2.7 on the TV); writes to RAM only and stops after a time limit |
 

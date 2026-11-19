@@ -206,7 +206,9 @@
           bar.appendChild(fill); art.appendChild(bar);
         }
         card.appendChild(art);
-        card.appendChild(el('span', 'card-title', it.title));
+        var title = el('span', 'card-title');
+        title.appendChild(el('span', null, it.title));
+        card.appendChild(title);
         card.appendChild(el('span', 'card-detail', it.detail));
         card.addEventListener('click', function () { launch(it.app, it.params); });
         row.appendChild(card);
@@ -264,7 +266,7 @@
   function updateArrows(track) {
     var viewport = track.parentNode;
     var arrows = arrowsFor(viewport);
-    var first = track.querySelector('.card, .app-tile');
+    var first = track.querySelector('.card, .app-tile, .input-pill');
     var isCards = viewport.classList.contains('row-viewport--cards');
     var centre = viewport.offsetTop + 26 + (first ? (isCards ? 122 : first.offsetHeight / 2) : 60) - 20;
     arrows.left.style.top = arrows.right.style.top = centre + 'px';
@@ -304,9 +306,25 @@
 
   // Tabs switch when they get focus (LG / Google TV convention), after a short pause so passing
   // over a tab doesn't flicker the row.
+  // Long titles on the focused card glide to show the rest (unfocused ones keep their ellipsis).
+  var marqueeEl = null;
+  function updateMarquee(focused) {
+    if (marqueeEl) { marqueeEl.classList.remove('is-marquee'); marqueeEl = null; }
+    var t = focused.classList && focused.classList.contains('card') ? focused.querySelector('.card-title') : null;
+    if (!t) return;
+    var over = t.scrollWidth - t.clientWidth;
+    if (over > 4) {
+      t.style.setProperty('--marquee', (-over) + 'px');
+      t.style.setProperty('--marquee-dur', Math.max(3, over / 40).toFixed(1) + 's');
+      t.classList.add('is-marquee');
+      marqueeEl = t;
+    }
+  }
+
   var tabTimer = null;
   function onFocusChange(focused) {
     scrollIntoView(focused);
+    updateMarquee(focused);
     clearTimeout(tabTimer);
     var mode = focused.getAttribute && focused.getAttribute('data-mode');
     if (mode) tabTimer = setTimeout(function () { setMode(mode); }, 250);
@@ -395,6 +413,9 @@
       row.appendChild(pill);
       if (focusedKey === 'input:' + inp.id) global.Nav.focus(pill);
     });
+    row.__shift = 0;
+    row.style.transform = '';
+    updateArrows(row);
   }
 
   function markLastInput(id) {

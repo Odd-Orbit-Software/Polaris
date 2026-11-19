@@ -4,8 +4,8 @@
 # Usage:
 #   ./restore.sh [--full] [--yes] [backup_dir] [host] [key]
 #
-#   (default) core restore: /var/luna/preferences, /var/lib/webosbrew, /home/root
-#             exactly as backed up (extra files added since, e.g. new flag files or
+#   (default) core restore: /var/luna/preferences, /var/lib/webosbrew, /home/root and
+#             /var/lib/polaris (Polaris settings + server credentials) exactly as backed up (extra files added since, e.g. new flag files or
 #             init.d hooks, are removed). Undoes all settings/hook-level changes.
 #   --full    additionally overwrites /var, /var/db (db8 database) and
 #             /media/developer from the archives. Use only if the core restore
@@ -72,8 +72,10 @@ if [ "$FULL" = 1 ]; then
   tar -xzpf /tmp/restore/media_developer.tar.gz -C / --overwrite
   tar -xzpf /tmp/restore/var_db.tar.gz -C / --overwrite
 fi
+# Polaris's settings didn't exist at backup time: remove them (config, server credentials).
+[ -d "$S/var/lib/polaris" ] || { [ -d /var/lib/polaris ] && echo "  removing /var/lib/polaris (added since backup)"; rm -rf /var/lib/polaris; }
 # Remove files added since the backup, then put back the originals.
-for d in var/luna/preferences var/lib/webosbrew home/root; do
+for d in var/luna/preferences var/lib/webosbrew home/root var/lib/polaris; do
   [ -d "$S/$d" ] || continue
   ( cd "/$d" && find . -type f -o -type l ) | while read -r f; do
     [ -e "$S/$d/$f" ] || [ -L "$S/$d/$f" ] || { echo "  removing added /$d/${f#./}"; rm -f "/$d/$f"; }

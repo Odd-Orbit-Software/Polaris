@@ -21,12 +21,14 @@
   --faint: #8389A8;   /* 5.7:1 on --bg, 4.7:1 on --surface-2 */
   --outline: #5C6286; /* 3.3:1 on --bg: unselected control outlines */
   --accent: var(--teal);
+  --font-display: Outfit, "LG Display_JP_Bold", "LG Smart UI JP", "LG Smart UI", sans-serif;
+  --font-body: Inter, "LG Smart UI JP", "LG Smart UI", system-ui, sans-serif;
   --accent-glow: rgba(89, 195, 195, 0.38);
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); }
-body { color: var(--text); font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; cursor: default; }
+body { color: var(--text); font-family: var(--font-body); -webkit-font-smoothing: antialiased; cursor: default; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; }
 h1, h2, p { margin: 0; }
 img { display: block; }
@@ -61,7 +63,7 @@ body[data-screen="home"] #screen-home,
 body[data-screen="settings"] #screen-settings,
 body[data-screen="idle"] #screen-idle { opacity: 1; visibility: visible; transition: opacity 0.5s ease, visibility 0s; }
 
-.app-name { font-family: Outfit, sans-serif; font-weight: 600; letter-spacing: 0.5px; }
+.app-name { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.5px; }
 
 /* ---------- Focus ---------- */
 .focusable { transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease; outline: none; }
@@ -73,7 +75,7 @@ body[data-screen="idle"] #screen-idle { opacity: 1; visibility: visible; transit
 .splash-brand { display: flex; align-items: center; }
 .splash-brand img { height: 150px; width: 150px; margin-right: 28px; }
 .splash-brand .app-name { font-size: 128px; line-height: 1; letter-spacing: 1px; }
-.splash-greeting { display: block; margin-top: 22px; font-family: Outfit, sans-serif; font-weight: 500; font-size: 48px; }
+.splash-greeting { display: block; margin-top: 22px; font-family: var(--font-display); font-weight: 500; font-size: 48px; }
 .splash-loading { display: flex; align-items: center; margin-top: 40px; font-size: 24px; color: var(--muted); }
 .orbit-loader { position: relative; width: 40px; height: 40px; margin-right: 18px; }
 .orbit-ring { position: absolute; left: 4px; top: 4px; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--line-3); }
@@ -96,15 +98,15 @@ body[data-screen="splash"] .splash-loading { animation: fade-up 0.8s ease-out 1s
 .brand .app-name { font-size: 38px; }
 .header-right { display: flex; align-items: center; }
 .clock { display: flex; flex-direction: column; align-items: flex-end; margin-right: 28px; }
-.clock-time { font-family: Outfit, sans-serif; font-weight: 600; font-size: 40px; line-height: 1; }
+.clock-time { font-family: var(--font-display); font-weight: 600; font-size: 40px; line-height: 1; }
 .clock-date { margin-top: 4px; font-size: 20px; color: var(--muted); }
 .icon-btn { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 28px; border: 2px solid var(--line-2); background: rgba(23, 26, 43, 0.8); color: var(--muted); }
 
 .home-row { margin-bottom: 40px; }
-.row-title { font-family: Outfit, sans-serif; font-weight: 600; font-size: 26px; margin-bottom: 18px; }
+.row-title { font-family: var(--font-display); font-weight: 600; font-size: 26px; margin-bottom: 18px; }
 
 .tabs { display: flex; margin-bottom: 20px; }
-.tab { position: relative; height: 44px; padding: 0 22px; border-radius: 22px; border: 2px solid var(--outline); color: var(--muted); font-family: Outfit, sans-serif; font-size: 22px; font-weight: 500; margin-right: 12px; }
+.tab { position: relative; height: 44px; padding: 0 22px; border-radius: 22px; border: 2px solid var(--outline); color: var(--muted); font-family: var(--font-display); font-size: 22px; font-weight: 500; margin-right: 12px; }
 .tab.is-selected { background: #262B48; border-color: #262B48; color: var(--text); font-weight: 600; }
 .shelf-status { align-self: center; margin-left: 18px; font-size: 18px; color: var(--gold); opacity: 0; transition: opacity 0.3s ease; }
 .shelf-status.is-shown { opacity: 1; }
@@ -135,7 +137,11 @@ body[data-screen="splash"] .splash-loading { animation: fade-up 0.8s ease-out 1s
 .card-source { position: absolute; left: 16px; top: 16px; padding: 6px 14px; border-radius: 16px; background: rgba(9, 11, 29, 0.8); font-size: 18px; font-weight: 500; color: var(--text); }
 .card-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--line-2); }
 .card-progress span { display: block; height: 100%; background: var(--accent); }
-.card-title { display: block; margin-top: 14px; padding: 0 4px; font-family: Outfit, sans-serif; font-size: 24px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-title { display: block; margin-top: 14px; padding: 0 4px; font-family: var(--font-display); font-size: 24px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Focused card: a long title glides to show the rest, then back */
+.card-title.is-marquee { text-overflow: clip; }
+.card-title.is-marquee > span { display: inline-block; animation: marquee var(--marquee-dur, 4s) ease-in-out 1s infinite alternate; }
+@keyframes marquee { 0%, 15% { transform: translateX(0); } 85%, 100% { transform: translateX(var(--marquee, 0)); } }
 .card-detail { display: block; margin-top: 4px; padding: 0 4px; font-size: 20px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .cards-empty { display: flex; align-items: center; width: 1264px; height: 225px; padding: 0 48px; border-radius: 20px; border: 2px dashed var(--outline); background: rgba(23, 26, 43, 0.6); text-align: left; }
@@ -146,12 +152,12 @@ body[data-screen="splash"] .splash-loading { animation: fade-up 0.8s ease-out 1s
 .skeleton-line { display: block; height: 20px; width: 70%; margin: 16px 4px 0; border-radius: 10px; background: var(--surface-2); }
 .skeleton-line.short { width: 45%; margin-top: 10px; }
 @keyframes skeleton-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
-.cards-empty strong { display: block; font-family: Outfit, sans-serif; font-size: 28px; font-weight: 600; }
+.cards-empty strong { display: block; font-family: var(--font-display); font-size: 28px; font-weight: 600; }
 .cards-empty span { display: block; margin-top: 6px; font-size: 21px; color: var(--muted); }
 
 .apps { display: grid; grid-auto-flow: column; grid-auto-columns: 196px; grid-column-gap: 20px; justify-content: start; }
 .app-tile { width: 196px; height: 124px; border-radius: 22px; border: 2px solid var(--line); background: rgba(23, 26, 43, 0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 20px; font-weight: 500; }
-.app-badge { width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; font-family: Outfit, sans-serif; font-weight: 700; font-size: 20px; color: var(--bg); margin-bottom: 10px; }
+.app-badge { width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--bg); margin-bottom: 10px; }
 /* Real app icon (from the TV), on the app's own icon colour */
 .app-icon { width: 64px; height: 64px; border-radius: 16px; overflow: hidden; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; }
 .app-icon img { width: 64px; height: 64px; object-fit: contain; }
@@ -179,7 +185,7 @@ body[data-screen="splash"] .splash-loading { animation: fade-up 0.8s ease-out 1s
 .tip-shown .orbi-tip { opacity: 1; transform: translateY(0); }
 .orbi-tip img { height: 92px; width: auto; margin-right: 10px; }
 .orbi-tip-bubble { margin-bottom: 18px; padding: 12px 20px; border-radius: 16px 16px 16px 4px; background: rgba(23, 26, 43, 0.95); border: 1px solid var(--line-3); font-size: 21px; }
-.orbi-tip-label { margin-right: 10px; font-family: Outfit, sans-serif; font-weight: 600; color: var(--gold); }
+.orbi-tip-label { margin-right: 10px; font-family: var(--font-display); font-weight: 600; color: var(--gold); }
 
 /* Moving an app (hold OK): the tile lifts with a gold outline */
 .app-tile.is-moving, .app-tile.is-moving.is-focused { box-shadow: 0 0 0 4px var(--gold), 0 12px 32px rgba(0, 0, 0, 0.5); transform: translateY(-10px) scale(1.06); }
@@ -198,7 +204,7 @@ body[data-screen="splash"] .splash-loading { animation: fade-up 0.8s ease-out 1s
 .settings-orbi { position: absolute; left: 96px; bottom: 56px; height: 720px; width: auto; filter: drop-shadow(0 18px 40px #05060F); animation: floaty 6s ease-in-out infinite; }
 @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 .settings-panel { position: absolute; right: 96px; top: 50%; width: 1180px; transform: translateY(-50%); padding: 52px 60px 44px 60px; border-radius: 32px; background: rgba(23, 26, 43, 0.95); border: 2px solid var(--line-2); }
-.settings-title { font-family: Outfit, sans-serif; font-weight: 600; font-size: 40px; line-height: 1; }
+.settings-title { font-family: var(--font-display); font-weight: 600; font-size: 40px; line-height: 1; }
 .settings-tabs { margin: 22px 0 0 0; }
 .settings-tabs .tab { height: 52px; padding: 0 26px; border-radius: 26px; font-size: 24px; }
 .settings-panel p { margin-top: 18px; font-size: 20px; color: var(--muted); }
@@ -216,7 +222,7 @@ body[data-screen="splash"] .splash-loading { animation: fade-up 0.8s ease-out 1s
 .setting-row .switch { margin-left: 24px; }
 .setting-row.is-off .switch { background: var(--line-3); }
 .setting-row.is-off .switch::after { transform: translateX(-24px); }
-.stepper { display: flex; align-items: center; flex: none; margin-left: 24px; font-family: Outfit, sans-serif; font-size: 22px; font-weight: 600; }
+.stepper { display: flex; align-items: center; flex: none; margin-left: 24px; font-family: var(--font-display); font-size: 22px; font-weight: 600; }
 .stepper .arrow { display: flex; color: var(--faint); padding: 0 10px; }
 .stepper .arrow--next svg { transform: rotate(180deg); }
 .stepper .arrow.is-end { opacity: 0.3; }
@@ -234,7 +240,7 @@ body[data-screen="splash"] .splash-loading { animation: fade-up 0.8s ease-out 1s
 .toggle-row.is-off .switch::after { transform: translateX(-24px); }
 .settings-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 30px; font-size: 20px; color: var(--muted); }
 .done-btn.is-focused { box-shadow: 0 0 0 4px var(--text), 0 0 36px rgba(234, 234, 242, 0.35); }
-.done-btn { height: 60px; padding: 0 40px; border-radius: 30px; background: var(--accent); color: var(--bg); font-family: Outfit, sans-serif; font-size: 22px; font-weight: 600; }
+.done-btn { height: 60px; padding: 0 40px; border-radius: 30px; background: var(--accent); color: var(--bg); font-family: var(--font-display); font-size: 22px; font-weight: 600; }
 
 /* ---------- Idle (OLED-safe: dim, everything drifts) ---------- */
 .idle-wander { position: absolute; left: 260px; top: 300px; width: 760px; animation: wander 360s ease-in-out infinite; }
@@ -246,13 +252,13 @@ body[data-screen="splash"] .splash-loading { animation: fade-up 0.8s ease-out 1s
   80% { transform: translate(-120px, 80px); }
   100% { transform: translate(0, 0); }
 }
-.idle-time { display: block; font-family: Outfit, sans-serif; font-weight: 300; font-size: 132px; line-height: 1; letter-spacing: 2px; color: var(--muted); }
+.idle-time { display: block; font-family: var(--font-display); font-weight: 300; font-size: 132px; line-height: 1; letter-spacing: 2px; color: var(--muted); }
 .idle-date { display: block; margin: 6px 0 0 6px; font-size: 26px; color: var(--faint); }
 .idle-orbi { position: relative; margin: 36px 0 0 40px; }
 /* Dimmed with brightness, not opacity, so the stars don't show through her */
 .idle-orbi img { height: 360px; width: auto; filter: brightness(0.75); animation: breathe 5s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes breathe { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-4px) scale(1.012); } }
-.zz { position: absolute; left: 120px; top: 10px; font-family: Outfit, sans-serif; font-weight: 600; color: var(--violet); opacity: 0; animation: zfloat 4.5s ease-out infinite; }
+.zz { position: absolute; left: 120px; top: 10px; font-family: var(--font-display); font-weight: 600; color: var(--violet); opacity: 0; animation: zfloat 4.5s ease-out infinite; }
 .zz1 { font-size: 30px; }
 .zz2 { font-size: 40px; color: #A99CFA; animation-delay: 1.5s; }
 .zz3 { font-size: 52px; animation-delay: 3s; }

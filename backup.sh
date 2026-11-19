@@ -40,9 +40,10 @@ echo "[*] Archiving /var/db (mmcblk0p54)..."
 echo "[*] Archiving /media/developer..."
 "${SSH[@]}" 'tar --numeric-owner -czpf - -C / media/developer 2>/dev/null; true' >"$DEST/media_developer.tar.gz"
 
-# Small, high-value copy of the settings & homebrew config on their own (fast restore path)
+# Small, high-value copy of the settings & homebrew config on their own (fast restore path).
+# Includes Polaris's settings (/var/lib/polaris: config and server credentials) when present.
 echo "[*] Archiving preferences + homebrew config..."
-"${SSH[@]}" 'tar --numeric-owner -czpf - -C / var/luna/preferences var/lib/webosbrew home/root 2>/dev/null; true' >"$DEST/core.tar.gz"
+"${SSH[@]}" 'cd / && tar --numeric-owner -czpf - var/luna/preferences var/lib/webosbrew home/root $( [ -d var/lib/polaris ] && echo var/lib/polaris ) 2>/dev/null; true' >"$DEST/core.tar.gz"
 
 # --- 3. Verify ----------------------------------------------------------------
 for f in "$DEST"/*.tar.gz; do
