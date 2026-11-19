@@ -234,11 +234,15 @@ var SOURCES = { jellyfin: jellyfin, audiobookshelf: audiobookshelf, navidrome: n
 var cache = null, cacheAt = 0, pending = null;
 var CACHE_MS = 2 * 60 * 1000;
 
-function mix(lists) {
+// Music can flood a shelf (e.g. a library rescan makes every album "new"), so cap albums per shelf.
+var MUSIC_CAP = { continue: 4, added: 3 };
+
+function mix(lists, shelf) {
   var all = [].concat.apply([], lists);
-  var seen = {};
+  var seen = {}, music = 0;
   return all.filter(function (c) { if (seen[c.key]) return false; seen[c.key] = true; return true; })
     .sort(function (a, b) { return b.ts - a.ts; })
+    .filter(function (c) { return c.key.indexOf('nd:') !== 0 || ++music <= MUSIC_CAP[shelf]; })
     .slice(0, SHELF_MAX);
 }
 
@@ -261,8 +265,8 @@ function buildShelves() {
       return { continue: [], added: [] };
     });
   })).then(function (results) {
-    var cont = mix(results.map(function (r) { return r.continue; }));
-    var added = mix(results.map(function (r) { return r.added; }));
+    var cont = mix(results.map(function (r) { return r.continue; }), 'continue');
+    var added = mix(results.map(function (r) { return r.added; }), 'added');
     return Promise.all([attachImages(cont), attachImages(added)]).then(function (x) {
       return { continue: x[0], added: x[1], servers: names, errors: errors, updated: Date.now() };
     });

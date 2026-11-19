@@ -130,6 +130,7 @@
       text.appendChild(el('span', null, msg[1]));
       empty.appendChild(text);
       row.appendChild(empty);
+      updateArrows(row);
       return;
     }
 
@@ -157,16 +158,58 @@
       row.appendChild(card);
       if (focusedKey && card.getAttribute('data-key') === focusedKey) global.Nav.focus(card);
     });
+    updateArrows(row);
   }
 
   // ---------- Sideways scrolling: keep the focused item within the 96 px safe margins ----------
+  // Visible area: viewport minus its 26 px left padding, minus a right margin (96 px safe area on
+  // full-width rows; 16 px on the card row, which already ends before the 4th card / Orbi).
+  function visibleWidth(viewport) {
+    return viewport.clientWidth - 26 - (viewport.classList.contains('row-viewport--cards') ? 16 : 96);
+  }
+
+  // "More this way" chevrons, placed outside the scrolling area so they never cover an item.
+  var CHEVRON = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 L16 12 L9 19"></path></svg>';
+  function arrowsFor(viewport) {
+    if (viewport.__arrows) return viewport.__arrows;
+    var row = viewport.parentNode;
+    var make = function (side) {
+      var a = el('span', 'row-arrow row-arrow--' + side);
+      a.setAttribute('aria-hidden', 'true');
+      a.innerHTML = CHEVRON;
+      row.appendChild(a);
+      return a;
+    };
+    viewport.__arrows = { left: make('left'), right: make('right') };
+    return viewport.__arrows;
+  }
+
+  // Width of the items themselves (the track box can be wider than its content).
+  function contentWidth(track) {
+    var last = track.lastElementChild;
+    return last ? last.offsetLeft + last.offsetWidth : 0;
+  }
+
+  function updateArrows(track) {
+    var viewport = track.parentNode;
+    var arrows = arrowsFor(viewport);
+    var first = track.querySelector('.focusable');
+    var isCards = viewport.classList.contains('row-viewport--cards');
+    // Vertically centred on the artwork (cards) or the tile (apps).
+    var centre = viewport.offsetTop + 26 + (first ? (isCards ? 122 : first.offsetHeight / 2) : 60) - 20;
+    arrows.left.style.top = arrows.right.style.top = centre + 'px';
+    arrows.right.style.left = (isCards ? viewport.offsetWidth - 26 + 8 : 1920 - 96 - 52) + 'px';
+    var shift = track.__shift || 0;
+    var more = first ? contentWidth(track) - shift - visibleWidth(viewport) : 0;
+    arrows.left.classList.toggle('is-shown', !!first && shift > 0);
+    arrows.right.classList.toggle('is-shown', more > 4);
+  }
+
   function scrollIntoView(item) {
     var track = item.parentNode;
     if (!track || !track.classList || !track.classList.contains('row-track')) return;
     var viewport = track.parentNode;
-    // Visible area: viewport minus its 26 px left padding, minus a right margin (96 px safe area on
-    // full-width rows; 16 px on the card row, which already ends before the 4th card / Orbi).
-    var visible = viewport.clientWidth - 26 - (viewport.classList.contains('row-viewport--cards') ? 16 : 96);
+    var visible = visibleWidth(viewport);
     var shift = track.__shift || 0;
     var left = item.offsetLeft, right = left + item.offsetWidth;
     // Scroll by whole items so cards always line up with the margin.
@@ -174,9 +217,10 @@
     var step = sib ? Math.abs(sib.offsetLeft - item.offsetLeft) : item.offsetWidth;
     if (left - shift < 0) shift = Math.floor(left / step) * step;
     else if (right - shift > visible) shift = Math.ceil((right - visible) / step) * step;
-    var max = Math.max(0, Math.ceil((track.scrollWidth - visible) / step) * step);
+    var max = Math.max(0, Math.ceil((contentWidth(track) - visible) / step) * step);
     shift = Math.max(0, Math.min(shift, max));
     if (shift !== track.__shift) { track.__shift = shift; track.style.transform = shift ? 'translateX(' + (-shift) + 'px)' : ''; }
+    updateArrows(track);
   }
 
   function setMode(mode) {
@@ -233,6 +277,7 @@
     edit.appendChild(el('span', 'app-label', 'Show / hide'));
     edit.addEventListener('click', function () { global.Polaris.show('settings', { tab: 'apps' }); });
     row.appendChild(edit);
+    updateArrows(row);
   }
 
   // ---------- Inputs ----------

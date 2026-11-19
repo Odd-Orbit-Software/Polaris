@@ -125,6 +125,12 @@ body[data-screen="splash"] .splash-loading { animation: fade-up 0.8s ease-out 1s
 /* The card row shows exactly 3 cards (3 × 400 + 2 × 32 = 1264 px) and ends before the 4th starts
    (96 + 1296 = 1392), so nothing is cut off; it also stays clear of Orbi on the planet (x ≈ 1445). */
 .row-viewport--cards { width: 1320px; } /* x 70 → 1390 */
+
+/* "More this way" chevrons: quiet, not focusable, fade in when a row has more beyond its edge */
+.home-row { position: relative; }
+.row-arrow { position: absolute; left: -66px; width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center; background: rgba(23, 26, 43, 0.85); border: 1px solid var(--line-2); color: var(--muted); opacity: 0; transition: opacity 0.25s ease; pointer-events: none; }
+.row-arrow.is-shown { opacity: 1; }
+.row-arrow--left svg { transform: rotate(180deg); }
 .card-source { position: absolute; left: 16px; top: 16px; padding: 6px 14px; border-radius: 16px; background: rgba(9, 11, 29, 0.8); font-size: 16px; font-weight: 500; color: var(--text); }
 .card-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--line-2); }
 .card-progress span { display: block; height: 100%; background: var(--accent); }
