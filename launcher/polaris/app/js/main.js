@@ -73,7 +73,39 @@
     resetIdle();
   }
 
+  // The splash's loading line: one silly line per start, never the same twice in a row.
+  var SPLASH_LINES = [
+    'Hijacking the airwaves…',
+    'Unsquaring Orbi’s eyes…',
+    'Polishing the planet’s rings…',
+    'Counting the stars (twice)…',
+    'Untangling the HDMI cables…',
+    'Warming up the cathode rays…',
+    'Bribing the satellites…',
+    'Asking the remote nicely…',
+    'Adjusting the rabbit ears…',
+    'Feeding Orbi’s cat…',
+    'Shooing gremlins out of the wires…',
+    'Tuning in to the cosmic channel…',
+    'Waking up the pixels…',
+    'Rewinding the tapes…',
+    'Fluffing the cushions…',
+    'Calibrating the vibes…',
+    'Hoovering up stray photons…',
+    'Convincing the planet to sit still…',
+    'Charting a course to the sofa…',
+    'Finding the good snacks…'
+  ];
+  function pickSplashLine() {
+    var last = Store.get('splashLine');
+    var i;
+    do { i = Math.floor(Math.random() * SPLASH_LINES.length); } while (SPLASH_LINES.length > 1 && i === last);
+    Store.set('splashLine', i);
+    document.getElementById('splash-line').textContent = SPLASH_LINES[i];
+  }
+
   function startSplash() {
+    pickSplashLine();
     clearTimeout(splashTimer);
     if (Store.get('splash') === false) { show('home'); global.Home.showTip(); return; }
     screen = 'splash';
