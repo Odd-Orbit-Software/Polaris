@@ -1,0 +1,16 @@
+#!/bin/sh
+# Homebrew Channel init.d hook (runs ~40 s into every boot): re-grant the Polaris helper service's
+# permissions, start it (Home-button redirect + power-on launch) and open Polaris.
+# Installed by launcher/polaris/deploy.sh to /var/lib/webosbrew/init.d/60-polaris.
+# Remove this file (or run restore.sh) to stop Polaris starting at boot.
+
+SVC=ie.oddorbit.polaris.service
+ELEVATE=/media/developer/apps/usr/palm/services/org.webosbrew.hbchannel.service/elevate-service
+
+# Polaris uninstalled? Do nothing.
+[ -d /media/developer/apps/usr/palm/services/$SVC ] || exit 0
+
+[ -x "$ELEVATE" ] && "$ELEVATE" "$SVC" >/dev/null 2>&1
+luna-send -n 1 -w 10000 luna://$SVC/start '{}' >/dev/null 2>&1
+luna-send -n 1 luna://com.webos.applicationManager/launch '{"id":"ie.oddorbit.polaris","params":{"splash":true}}' >/dev/null 2>&1
+exit 0

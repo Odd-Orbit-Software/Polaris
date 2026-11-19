@@ -5,11 +5,10 @@ brand and Orbi the mascot. The TV's address and SSH key live in the git-ignored 
 `tv.conf.example` in the repo root).
 
 - **Design:** `design/canvas/project/` (`*.dc.html` + `assets/`), mirrored from a private design canvas.
-- **Status (2026-11-18):**
-  - Phases 0–3 are done.
-  - Phase 4 is partly done: the helper service and the TV screensaver hold.
-  - Polaris runs on the TV at about 57 fps on home and settings and 60 on idle.
-  - **Next:** the rest of Phase 4, including Home-button replacement, then Phase 5 (server rows).
+- **Status (2026-11-19):**
+  - Phases 0–4 are done and tested on the TV. Polaris opens at boot and on wake from standby, and the remote's Home button returns to Polaris.
+  - Polaris runs at about 57 fps on home and settings and 60 on idle.
+  - **Next:** Phase 5 (Jellyfin / Audiobookshelf / Navidrome rows; needs credentials).
 
 ---
 
@@ -98,7 +97,20 @@ polaris/                          (webOS IPK, id: ie.oddorbit.polaris — to con
 3. **Lists apps:** `listApps` / `listLaunchPoints` need elevated permissions, which is why the service is elevated.
 4. Node 8 has no `https.get(url, options, cb)` form; use `url.parse` and an options object.
 
-### Home button → Polaris (planned, Phase 4)
+### Home button → Polaris and power-on (built and tested 2026-11-19)
+**As built:**
+- **Redirect delay 600 ms.** Measured:
+  - redirecting immediately gives LG → Polaris → LG → Polaris, because the LG home grabs the screen back at the end of its animation;
+  - 600 ms gives one clean LG → Polaris switch, with the LG home on screen for about 0.65 s.
+  - Tunable via `setConfig({redirectDelayMs})`.
+- **Ending the allowance:** it ends when any other app comes to the front, including Polaris more than 3 s after the allowance was given.
+- **Loop limit:** 6 redirects per 10 s, then a 60 s pause.
+- **Power-on:** the service launches Polaris on `Suspend` → processing `"Screen On"`, about 4 s before `state: "Active"`. Measured: screen on → Polaris on screen in about 3.6 s, with the last input (e.g. HDMI 2) visible meanwhile.
+- **Boot:** `boot/60-polaris` (installed into Homebrew's `init.d` by `deploy.sh`) re-elevates the service, starts it and opens Polaris about 40 s into the boot.
+- **Debug log:** `/tmp/polaris-service.log` on the TV (RAM, cleared at boot).
+- **Standby test without the remote:** `luna://com.webos.service.tvpower/power/powerOff {"reason":"remoteKey"}`, then a Wake-on-LAN magic packet to the TV's wired MAC.
+
+**Original plan:**
 The remote's Home button is handled by the TV itself; apps never receive it.
 
 **What a test showed:** pressing Home (sent via `networkinput/sendSpecialKey HOME`) brings
@@ -114,6 +126,41 @@ The remote's Home button is handled by the TV itself; apps never receive it.
   - loop protection: more than 3 redirects in 10 s means stop and leave the LG home alone;
   - if Polaris fails to launch, the user simply stays on the LG home.
 - **Power-on:** the same redirect replaces the LG home bar that opens at power-on.
+
+### Future investigations (not started)
+
+#### A. Intercept the Home button at the input level: no LG home flash at all
+**Goal:** the remote's Home press never reaches the TV, so the LG home is never triggered (today it flashes for about 0.65 s before the redirect).
+
+**Idea:** a small root daemon (started by the boot hook)
+- opens the remote's Linux input device (`/dev/input/event*`) and grabs it exclusively (`EVIOCGRAB`);
+- re-emits every event unchanged through a virtual device (`/dev/uinput`), **except Home**;
+- on Home, launches Polaris instead (`applicationManager/launch`).
+
+**Why this one:**
+- **Nothing of LG's is modified.**
+- **Safe failure mode:** if the daemon dies, the kernel drops the grab and the remote works normally again (Home → LG home, then the current redirect as a fallback).
+
+**To check first (read-only):**
+1. Which input devices exist (`/proc/bus/input/devices`), and whether the IR remote and the Magic Remote (Bluetooth) appear as evdev devices or go through LG's own path (`lginput2`).
+2. Which key code Home sends (e.g. `KEY_HOMEPAGE`/172 or an LG-specific code).
+3. Whether `/dev/uinput` exists, or the `uinput` module can be loaded.
+4. Whether a grab disturbs the pointer, voice or number keys.
+5. How to write it: probably a small C or Python 2.7 program (both are on the TV).
+
+**Keep:** the current foreground redirect as the fallback.
+
+#### B. Cold boot straight into Polaris
+**Today:**
+- **Wake from standby (Quick Start, the normal case):** last input, then Polaris about 3.6 s after the screen comes on.
+- **Cold boot** (power cut, update, reboot): LG logo, then last input / LG home, then Polaris about 40 s in, because Homebrew's `init.d` hooks run late (`devmode.service`).
+
+**Cheap experiment:** the TV reopens `general.lastInputApp` (currently `com.webos.app.hdmi2`) at boot. Set it to `ie.oddorbit.polaris` via `setSystemSettings` and reboot.
+- If it's accepted, the TV itself opens Polaris right after the logo.
+- If it's rejected, the TV most likely falls back to the LG home.
+- Low risk: `restore.sh` reverts it.
+
+**Not worth it:** anything earlier means injecting into system services' start-up (e.g. `/var/systemd/system/env/*.env`, read by `sam.service`), which risks an unbootable UI for a rare event.
 
 ### Settings to change on the TV (via `restore.sh`-covered paths only)
 - `general.homeAutoLaunch` → `off`, so the LG home bar doesn't pop up over Polaris. Confirm with the user first.
@@ -149,7 +196,7 @@ The remote's Home button is handled by the TV itself; apps never receive it.
 | 1 | Static app: 4 screens from the design, spatial navigation, real clock, bundled fonts, WebP assets | 2–3 h | Runs in a desktop browser at 1920×1080 with the keyboard |
 | 2 | IPK packaging and install on the TV (Homebrew install service); check animation frame rate | 30 min | Polaris launches from the LG home |
 | 3 ✅ | Live app list with real icons (via elevated service), launching apps and inputs, show/hide saved; Settings (General + Apps); Back twice to close | — | Done 2026-11-18 |
-| 4 | Service: ✅ elevation and `listApps`; ✅ TV screensaver hold. To do: run persistently; power-on launch; **Home-button redirect**; boot hook to re-elevate and start the service; "Replace LG home" setting | 1.5–2 h | TV on → Polaris; Home → Polaris; "TV home" button → LG home; survives reboot |
+| 4 ✅ | Service: elevation, `listApps`, persistent (keep-alive activity), Home-button redirect, power-on launch, "Replace LG home" setting; boot hook; TV screensaver hold | — | Done 2026-11-19. Tested: Home → Polaris; "TV home" → LG home stays; reboot; wake from standby |
 | 5 | Service: Jellyfin / ABS / Navidrome rows (needs credentials from the user) | 1–1.5 h | Real Continue / Just added cards with artwork |
 | 6 | Polish, reboot test, standby-overnight test; update `restore.sh` coverage | 30 min | Survives reboot and Quick Start wake |
 

@@ -13,7 +13,8 @@
     { key: 'showAppNames', type: 'switch', name: 'App names', hint: 'Show the name under each app icon. Off shows icons only' },
     { key: 'idleMinutes', type: 'stepper', name: 'Screensaver', hint: 'Polaris’s OLED-safe idle screen after this long untouched',
       choices: IDLE_CHOICES, label: function (v) { return v + (v === 1 ? ' minute' : ' minutes'); } },
-    { key: 'splash', type: 'switch', name: 'Welcome screen', hint: 'Show Orbi’s welcome when Polaris starts' },
+    { key: 'replaceHome', type: 'switch', name: 'Replace LG home', hint: 'The remote’s Home button opens Polaris. Reach LG’s home with TV home or Back twice' },
+    { key: 'splash', type: 'switch', name: 'Welcome screen', hint: 'Show Orbi’s welcome when the TV turns on' },
     { key: 'clock24', type: 'switch', name: '24-hour clock', hint: 'Off shows 12-hour time with am / pm' }
   ];
 

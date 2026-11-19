@@ -11,6 +11,7 @@
     showAppNames: true,   // names under app icons (off = icons only)
     idleMinutes: 3,       // screensaver after N minutes untouched
     splash: true,         // welcome splash on start-up
+    replaceHome: true,    // remote's Home button brings back Polaris (helper service)
     clock24: true,        // 24-hour clock
     lastInput: null
   };

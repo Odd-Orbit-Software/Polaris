@@ -88,7 +88,17 @@
     clearTimeout(idleTimer);
     if (screen === 'home' || screen === 'settings') idleTimer = setTimeout(function () { show('idle'); }, idleMs());
   }
-  Store.onChange(function (key) { if (key === 'idleMinutes') resetIdle(); });
+  Store.onChange(function (key) {
+    if (key === 'idleMinutes') resetIdle();
+    if (key === 'replaceHome') syncService();
+  });
+
+  // Make sure the helper service is running and has the user's "Replace LG home" choice.
+  function syncService() {
+    if (!Platform.isWebOS) return;
+    Platform.service('setConfig', { replaceHome: Store.get('replaceHome') !== false })
+      .catch(function (e) { console.warn('Polaris helper service unavailable:', e.message); });
+  }
 
   // Answer the TV's "may I start the screensaver?": not while Polaris is showing — Polaris has its
   // own OLED-safe idle screen — except after a long idle, so the TV's power-saving still kicks in.
@@ -164,7 +174,9 @@
     if (params.splash) startSplash();
     else if (screen === 'idle' || screen === 'splash') show('home');
     else resetIdle();
-    refreshCatalog(); // pick up apps installed meanwhile
+    refreshCatalog().then(function () { // pick up apps installed meanwhile
+      if (params.keys) replayKeys(String(params.keys)); // testing aid, also on relaunch
+    });
   });
 
   // Reload apps/inputs and redraw, keeping the remote's focus on the same tile.
@@ -261,13 +273,16 @@
   global.Settings.init();
 
   var start = param('screen');
-  if (start === 'home' || start === 'settings' || start === 'idle') {
+  if (start === 'home' || start === 'settings' || start === 'idle' || param('from') === 'home') {
+    // Opened by the remote's Home button (helper service): straight to the home screen, no splash.
     screen = 'splash';
-    show(start === 'idle' ? 'home' : start);
+    show(start === 'idle' ? 'home' : (start || 'home'));
     if (start === 'idle') show('idle');
   } else {
     startSplash();
   }
+  syncService();
+
   // Live app list and inputs from the TV (falls back to the built-in list).
   refreshCatalog().then(function () {
     if (param('keys')) replayKeys(param('keys'));

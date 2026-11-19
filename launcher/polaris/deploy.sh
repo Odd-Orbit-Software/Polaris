@@ -29,6 +29,15 @@ if [ -f service/services.json ]; then
   # Installing resets the service's permissions; let Homebrew elevate it again.
   echo "[*] Elevating the helper service"
   "${SSH[@]}" "/media/developer/apps/usr/palm/services/org.webosbrew.hbchannel.service/elevate-service $ID.service" 2>&1 | grep -E '^\[' | sed 's/^/  /' || true
+  # Restart the service so the new code runs (it stays alive between calls), then start it again.
+  "${SSH[@]}" "pkill -f '[s]ervices/$ID.service' || true"
+  ssh -tt -i "$KEY" -o BatchMode=yes -o LogLevel=ERROR "root@$HOST" \
+    "luna-send -n 1 -w 10000 luna://$ID.service/start '{}'; exit" </dev/null | sed 's/^/  /'
+fi
+
+if [ -f boot/60-polaris ]; then
+  echo "[*] Installing the boot hook"
+  "${SSH[@]}" "cat > /var/lib/webosbrew/init.d/60-polaris && chmod 755 /var/lib/webosbrew/init.d/60-polaris" < boot/60-polaris
 fi
 
 if [ $LAUNCH = 1 ]; then

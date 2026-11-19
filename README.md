@@ -28,4 +28,10 @@ Backups contain SSH keys. Keep them private.
 - **The TV's Node is v8.12 (OpenSSL 1.0.2):** https requests need `ecdhCurve: 'auto'` for this server's P-384 certificates.
 
 ## Launcher
-See `launcher/PLAN.md` (Polaris) and `launcher/design/`.
+See `launcher/PLAN.md` (Polaris) and `launcher/design/`. Install or update with
+`launcher/polaris/deploy.sh`. That also installs the boot hook `60-polaris` into
+`/var/lib/webosbrew/init.d/`, which opens Polaris at start-up and keeps its helper service running.
+
+**To stop Polaris taking over:**
+- **Temporarily:** switch off Settings → General → Replace LG home.
+- **Completely:** delete that hook, or run `./restore.sh`, then uninstall Polaris from the TV.

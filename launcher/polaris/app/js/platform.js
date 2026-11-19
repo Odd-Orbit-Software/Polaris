@@ -55,12 +55,19 @@
       return luna('luna://com.webos.applicationManager/launch', { id: id, params: params || {} });
     },
 
-    /** Leave Polaris and show the stock LG home / previous input. */
+    /** Call the Polaris helper service. */
+    service: function (method, params) {
+      return luna('luna://' + APP_ID + '.service/' + method, params || {});
+    },
+
+    /** The user chose the LG home: tell the helper service to let it through, then open it. */
     exitToTvHome: function () {
-      var sys = systemObject();
-      if (sys && typeof sys.platformBack === 'function') { sys.platformBack(); return Promise.resolve(); }
       if (!isWebOS) return Promise.resolve({ simulated: true });
-      return luna('luna://com.webos.applicationManager/launch', { id: 'com.webos.app.home' });
+      var openHome = function () { return luna('luna://com.webos.applicationManager/launch', { id: 'com.webos.app.home' }); };
+      return Platform.service('allowTvHome').then(openHome, openHome).catch(function () {
+        var sys = systemObject();
+        if (sys && typeof sys.platformBack === 'function') sys.platformBack();
+      });
     },
 
     /** Installed apps as the LG launcher sees them. The web app isn't allowed this call itself, so
