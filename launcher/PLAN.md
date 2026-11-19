@@ -263,7 +263,7 @@ A Settings tab showing what's being blocked, and warning if an LG update undoes 
 - **Alert:** a small ⚠ on the gear icon if any check fails, e.g. after an LG update.
 
 ### 7.2 Seasonal Orbi (large: art + code)
-- **Date-driven themes:** e.g. Winter (December, including snow particles instead of twinkles), Halloween, Spring and Summer. Each theme is an Orbi outfit variant for every pose (sitting, welcome, tinkering, sleeping), plus sky tweaks.
+- **Date-driven themes:** Christmas (1–26 Dec, snow on the sky canvas), Halloween (24–31 Oct), St Patrick's (14–17 Mar), Easter (Good Friday–Easter Monday, computed), New Year's Eve (31 Dec–1 Jan, fireworks on the sky canvas), Perseids (11–13 Aug: stargazing Orbi plus real shooting stars; the Geminids, 13–14 Dec, only add shooting stars over the Christmas theme) and Birthdays (Settings → Birthdays: name + date; beats any season). Each theme is an Orbi outfit variant for every pose (sitting, welcome, tinkering, sleeping), plus sky tweaks. Prompts: `design/orbi-seasonal-prompts.md`.
 - **Art:** generate with `design/orbi-launcher-prompts.md` (same pose, new outfit), key out with the green-screen recipe, then check against the Orbi consistency checklist.
 - **Code:** a theme manifest (date ranges, then assets and sky options); Settings → General → Seasonal themes on/off. Snow must use the same one-canvas approach as the twinkles, to stay at about 57 fps.
 - **First target:** Winter, for December 2026.
