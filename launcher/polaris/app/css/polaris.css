@@ -113,6 +113,18 @@ body[data-screen="splash"] .splash-loading { animation: fade-up 0.8s ease-out 1s
 .card.is-focused { background: rgba(18, 21, 42, 0.92); transform: scale(1.03); transform-origin: left top; }
 .card-art { position: relative; width: 100%; height: 225px; border-radius: 20px; background: var(--surface-2); overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--faint); font-size: 18px; }
 .card-art img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Square covers (albums, audiobooks): whole cover on a blurred, darkened copy of itself */
+.card-art.is-square img.cover-bg { filter: blur(18px) brightness(0.45); transform: scale(1.15); }
+.card-art.is-square img.cover-fg { object-fit: contain; padding: 14px; }
+
+/* Sideways-scrolling rows. The viewport clips 26 px left of the 96 px safe margin (room for the
+   focus glow only), so scrolled-past items vanish instead of leaving slivers at the screen edge.
+   Full-width rows run to the right screen edge. The track shifts by whole items (home.js). */
+.row-viewport { margin: -26px 0 -26px -26px; padding: 26px 0 26px 26px; width: 1850px; overflow: hidden; }
+.row-track { position: relative; transition: transform 0.25s ease; }
+/* The card row shows exactly 3 cards (3 × 400 + 2 × 32 = 1264 px) and ends before the 4th starts
+   (96 + 1296 = 1392), so nothing is cut off; it also stays clear of Orbi on the planet (x ≈ 1445). */
+.row-viewport--cards { width: 1320px; } /* x 70 → 1390 */
 .card-source { position: absolute; left: 16px; top: 16px; padding: 6px 14px; border-radius: 16px; background: rgba(9, 11, 29, 0.8); font-size: 16px; font-weight: 500; color: var(--text); }
 .card-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--line-2); }
 .card-progress span { display: block; height: 100%; background: var(--accent); }

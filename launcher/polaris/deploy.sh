@@ -35,6 +35,14 @@ if [ -f service/services.json ]; then
     "luna-send -n 1 -w 10000 luna://$ID.service/start '{}'; exit" </dev/null | sed 's/^/  /'
 fi
 
+if [ -f servers.secret.json ] && grep -q '"your-' servers.secret.json; then
+  echo "[!] servers.secret.json still has placeholder values; not copying it (fill in your credentials first)"
+elif [ -f servers.secret.json ]; then
+  # Server credentials: copied straight to a root-only file on the TV, never printed.
+  echo "[*] Copying server settings (root-only on the TV)"
+  "${SSH[@]}" "umask 077; mkdir -p /var/lib/polaris && cat > /var/lib/polaris/servers.json && chmod 600 /var/lib/polaris/servers.json && rm -f /var/lib/polaris/jellyfin-session.json" < servers.secret.json
+fi
+
 if [ -f boot/60-polaris ]; then
   echo "[*] Installing the boot hook"
   "${SSH[@]}" "cat > /var/lib/webosbrew/init.d/60-polaris && chmod 755 /var/lib/webosbrew/init.d/60-polaris" < boot/60-polaris

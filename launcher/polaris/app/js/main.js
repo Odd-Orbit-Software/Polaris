@@ -174,6 +174,7 @@
     if (params.splash) startSplash();
     else if (screen === 'idle' || screen === 'splash') show('home');
     else resetIdle();
+    global.Home.loadShelves();
     refreshCatalog().then(function () { // pick up apps installed meanwhile
       if (params.keys) replayKeys(String(params.keys)); // testing aid, also on relaunch
     });
@@ -282,6 +283,7 @@
     startSplash();
   }
   syncService();
+  global.Home.loadShelves();
 
   // Live app list and inputs from the TV (falls back to the built-in list).
   refreshCatalog().then(function () {

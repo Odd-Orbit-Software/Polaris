@@ -6,9 +6,10 @@ brand and Orbi the mascot. The TV's address and SSH key live in the git-ignored 
 
 - **Design:** `design/canvas/project/` (`*.dc.html` + `assets/`), mirrored from a private design canvas.
 - **Status (2026-11-19):**
-  - Phases 0–4 are done and tested on the TV. Polaris opens at boot and on wake from standby, and the remote's Home button returns to Polaris.
+  - Phases 0–5 are done and tested on the TV. Polaris opens at boot and on wake from standby, and the remote's Home button returns to Polaris.
   - Polaris runs at about 57 fps on home and settings and 60 on idle.
-  - **Next:** Phase 5 (Jellyfin / Audiobookshelf / Navidrome rows; needs credentials).
+  - Phase 5 done 2026-11-19: Continue and Just added from Jellyfin, Audiobookshelf and Navidrome are live on the TV.
+  - **Next:** Phase 6 polish, then the Phase 7 backlog.
 
 ---
 
@@ -197,8 +198,9 @@ The remote's Home button is handled by the TV itself; apps never receive it.
 | 2 | IPK packaging and install on the TV (Homebrew install service); check animation frame rate | 30 min | Polaris launches from the LG home |
 | 3 ✅ | Live app list with real icons (via elevated service), launching apps and inputs, show/hide saved; Settings (General + Apps); Back twice to close | — | Done 2026-11-18 |
 | 4 ✅ | Service: elevation, `listApps`, persistent (keep-alive activity), Home-button redirect, power-on launch, "Replace LG home" setting; boot hook; TV screensaver hold | — | Done 2026-11-19. Tested: Home → Polaris; "TV home" → LG home stays; reboot; wake from standby |
-| 5 | Service: Jellyfin / ABS / Navidrome rows (needs credentials from the user) | 1–1.5 h | Real Continue / Just added cards with artwork |
-| 6 | Polish, reboot test, standby-overnight test; update `restore.sh` coverage | 30 min | Survives reboot and Quick Start wake |
+| 5 ✅ | Shelves from Jellyfin (user login; standard `Authorization` header), Audiobookshelf (token) and Navidrome (Subsonic salted token). Mixed by recency, 12 per shelf, covers as data URIs. Credentials root-only on the TV (`/var/lib/polaris/servers.json`, from the git-ignored `servers.secret.json`). Rows scroll sideways by whole items: 3 cards, no partial cards | — | Done 2026-11-19 |
+| 6 | Polish, standby-overnight test (reboot and wake already tested in Phase 4); update `restore.sh` coverage | 30 min | Survives a night in standby |
+| 7 | Feature backlog (agreed 2026-11-19); see section 6 | per feature | Each feature tested on the TV |
 
 **Rollback:**
 1. Uninstall the Polaris IPK.
@@ -229,3 +231,92 @@ magick raw/X.jpg -resize 1400x1400\> \
   \( -clone 0 -channel G -fx "min(g,max(r,b)*1.04)" +channel \) \
   -delete 0 +swap -compose CopyOpacity -composite -trim +repage cutouts/X.png
 ```
+
+---
+
+## 6. Feature backlog: Phase 7 (agreed 2026-11-19)
+
+Ordered **most → least complex**. Effort is a rough estimate for the build plus testing on the TV.
+
+| # | Feature | Complexity | Depends on |
+|---|---|---|---|
+| 1 | Privacy shield | Large | — |
+| 2 | Seasonal Orbi | Large (art + code) | Time-of-day sky (shared sky layer) |
+| 3 | Input awareness | Medium–large | — |
+| 4 | Smart app order | Medium | — |
+| 5 | Orbi reacts | Medium | Input awareness (for the PS5 moment) |
+| 6 | Time-of-day sky + night mode (real sunrise/sunset, calculated on the TV) | Small–medium | — |
+| 7 | Server status dot | Small | Phase 5 (server connections) |
+| 8 | Server setup and app choice in the UI | Medium | Phase 5 |
+
+### 7.1 Privacy shield (large)
+A Settings tab showing what's being blocked, and warning if an LG update undoes it.
+- **Status checks**, run by the helper service, read-only:
+  - telemetry hosts block present (`lg-telemetry-block` marker in `/etc/hosts`);
+  - update block present;
+  - Homebrew flags set (`webosbrew_block_updates`, `webosbrew_telnet_disabled`);
+  - privacy settings still off (ad tracking, home promotions, etc. via `getSystemSettings`).
+  - Each one is ✅ or ⚠ with a plain explanation.
+- **"Blocked today" count:** the hosts file blocks silently, so counting needs a lightweight, always-on DNS counter, e.g. a slimmed `tools/dnslog.py` that only counts names matching the block list (RAM only, no logging of other lookups). Measure its CPU cost on the TV; drop the count if it's not negligible.
+- **Alert:** a small ⚠ on the gear icon if any check fails, e.g. after an LG update.
+
+### 7.2 Seasonal Orbi (large: art + code)
+- **Date-driven themes:** e.g. Winter (December, including snow particles instead of twinkles), Halloween, Spring and Summer. Each theme is an Orbi outfit variant for every pose (sitting, welcome, tinkering, sleeping), plus sky tweaks.
+- **Art:** generate with `design/orbi-launcher-prompts.md` (same pose, new outfit), key out with the green-screen recipe, then check against the Orbi consistency checklist.
+- **Code:** a theme manifest (date ranges, then assets and sky options); Settings → General → Seasonal themes on/off. Snow must use the same one-canvas approach as the twinkles, to stay at about 57 fps.
+- **First target:** Winter, for December 2026.
+
+### 7.3 Input awareness (medium–large)
+- **Live input status:** subscribe to `com.webos.service.eim` input status. Show each input's connected/active state, and a glowing "On" badge when a device (e.g. the PS5) is awake and sending a signal.
+- **Prompt:** when a device turns on while Polaris is showing, Orbi offers "PS5 just turned on: switch to it?" (one OK). Settings let you choose: offer / switch automatically / ignore.
+- **To investigate:** which `eim`/CEC fields reflect device power vs. a cable merely plugged in; whether a device can be woken over CEC from Polaris.
+
+### 7.4 Smart app order (medium)
+- **Usage counting:** count launches per app (decaying over about 2 weeks so habits can change).
+- **Setting:** App order = Smart / Manual.
+- **Manual mode** needs the reorder UI promised in the design: hold OK on a tile, move it with left/right, OK to drop. The order is saved in Store, then mirrored to the service.
+- Show/hide stays independent.
+
+### 7.5 Orbi reacts (medium)
+Small, occasional Orbi moments on the home screen:
+- a wave (`orbi-welcome` art) when you come back after more than 4 h away;
+- a cheer when a new episode or album lands (needs Phase 5);
+- "PS5's on!" with input awareness.
+- **Rate-limited:** at most one moment every 30 min; never during the first seconds of navigation.
+- **Art:** reuse the existing poses where possible; new expressions via the prompts.
+- **Setting:** Orbi reactions on/off.
+
+### 7.6 Time-of-day sky + night mode, following real sunrise/sunset (small–medium)
+- **Sun times calculated on the TV:** sunrise and sunset from the date plus latitude/longitude, using the standard NOAA solar-position formulas (about 40 lines of JS, no network, no weather API). Recompute once a day and at wake.
+- **Location:**
+  - **Default:** the TV's timezone (`Europe/Dublin` → Dublin's coordinates), within minutes of the real sunset across Ireland.
+  - **Optional:** a coarse city picker in Settings → General.
+  - **Stored only on the TV** (Store); never in the repo or sent anywhere.
+- **Sky phases:**
+  - dawn: about 45 min before sunrise → sunrise;
+  - day;
+  - dusk: about 45 min before sunset → sunset, a warm horizon tint;
+  - twilight: sunset → +45 min, cooling;
+  - night: a deep palette.
+  - Phases fade over minutes by recolouring the canvas layers (no new animated elements, so performance is unchanged).
+  - Follows the seasons automatically, from Irish summer sunsets around 22:00 to winter ones before 16:30.
+- **Night mode:** dims the whole UI by about 25% and slows the twinkle. It's easy on the eyes and on the OLED.
+  - **Starts at a set time** (e.g. 23:00) **or** at an offset after sunset (e.g. "2 h after sunset").
+  - Ends at sunrise or a set time.
+- **Settings:**
+  - Sky follows daylight: on/off.
+  - Location: Auto (timezone) / city.
+  - Night mode: off / from [time] / [n] h after sunset.
+- **Testing aid:** a `?now=` override, to preview dusk and night without waiting.
+
+### 7.7 Server status dot (small)
+- **Check:** the helper service pings Jellyfin, Navidrome and Audiobookshelf every few minutes, using the Phase 5 connections and `ecdhCurve: 'auto'`.
+- **Show:** a small dot next to the clock: hidden when everything is up, amber if one server is unreachable. In Settings, which one, and since when.
+- Reuses the Phase 5 server code, so build it right after Phase 5.
+
+### 7.8 Server setup and app choice in the Polaris UI (requested 2026-11-19)
+- **Settings → Servers:** add or edit Jellyfin, Navidrome and Audiobookshelf from the TV, with an on-screen keyboard and a "Test connection" button. That replaces editing `servers.secret.json` and redeploying.
+  - Credentials go straight to the helper service, which saves them root-only.
+  - The web app never stores them.
+  - Typing tokens on a remote is painful, so a phone-assisted option (scan a QR code, paste on the phone) is worth considering.
+- **Settings → Open Jellyfin items in:** Moonfin (default) / Jellyfin. Applies to the Continue and Just added cards.

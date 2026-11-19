@@ -13,6 +13,7 @@
 
 var Service = require('webos-service');
 var fs = require('fs');
+var media = require('./media.js');
 
 var POLARIS = 'ie.oddorbit.polaris';
 var LG_HOME = 'com.webos.app.home';
@@ -193,6 +194,16 @@ service.register('allowTvHome', function (msg) {
   msg.respond({ returnValue: true });
 });
 
+/** Continue / Just added shelves from your media servers (titles, progress, covers; never credentials). */
+service.register('getShelves', function (msg) {
+  var force = !!(msg.payload && msg.payload.force);
+  media.getShelves(force).then(function (s) {
+    msg.respond({ returnValue: true, continue: s.continue, added: s.added, servers: s.servers, errors: s.errors, updated: s.updated });
+  }).catch(function (e) {
+    msg.respond({ returnValue: false, errorText: String(e && e.message || e) });
+  });
+});
+
 service.register('getConfig', function (msg) {
   msg.respond({ returnValue: true, config: config });
 });
@@ -217,6 +228,7 @@ service.register('ping', function (msg) {
 });
 
 // ---------- Start ----------
+media.setLogger(log);
 loadConfig();
 // Stay running (services otherwise exit after a few idle seconds).
 service.activityManager.create('keepAlive', function () {});

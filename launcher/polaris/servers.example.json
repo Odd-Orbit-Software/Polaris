@@ -1,0 +1,23 @@
+{
+  "_readme": "Copy to servers.secret.json (git-ignored) and fill in. deploy.sh copies it to the TV (/var/lib/polaris/servers.json, root-only). Leave a server out to skip it. Use the address the TV can reach: a LAN address like http://192.0.2.20:8096 or your https hostname.",
+
+  "jellyfin": {
+    "url": "https://jellyfin.example.com",
+    "username": "your-jellyfin-user",
+    "password": "your-jellyfin-password",
+    "_note": "Polaris logs in once as this user (user-level access, not an admin API key) and keeps only the session token."
+  },
+
+  "audiobookshelf": {
+    "url": "https://abs.example.com",
+    "token": "your-audiobookshelf-api-token",
+    "_note": "Audiobookshelf → Settings → Users → your user → API token (or Settings → API Keys on newer versions)."
+  },
+
+  "navidrome": {
+    "url": "https://music.example.com",
+    "username": "your-navidrome-user",
+    "password": "your-navidrome-password",
+    "_note": "Navidrome's Subsonic API needs the password itself (it's sent as a salted hash, never in plain text)."
+  }
+}

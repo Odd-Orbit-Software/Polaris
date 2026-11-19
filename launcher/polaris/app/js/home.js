@@ -6,7 +6,8 @@
 
   // Until Phase 5 connects the servers there is no real data. `?demo=1` shows the design's
   // placeholder cards so the layout can be checked.
-  var demo = /[?&]demo=1\b/.test(global.location.search);
+  var demoMatch = /[?&]demo=(\d)\b/.exec(global.location.search);
+  var demo = !!demoMatch;
   var DEMO = {
     continue: [
       { source: 'Moonfin · Jellyfin', art: '[Episode still]', title: '[Show title]', detail: '[Season · Episode] · [min] left', progress: 62, app: 'org.moonfin.webos' },
@@ -19,6 +20,13 @@
       { source: 'Tonalo · Audiobook', art: '[Book cover]', title: '[Book title]', detail: 'Audiobook · [Author]', app: 'tonalo' }
     ]
   };
+  if (demoMatch && demoMatch[1] === '2') { // ?demo=2: a long row, to test sideways scrolling
+    ['continue', 'added'].forEach(function (m) {
+      var base = DEMO[m], many = [];
+      for (var i = 0; i < 10; i++) many.push(Object.assign({}, base[i % base.length], { key: m + i, title: base[i % base.length].title + ' ' + (i + 1) }));
+      DEMO[m] = many;
+    });
+  }
 
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -72,31 +80,70 @@
     clockTimer = setTimeout(tickClock, (60 - d.getSeconds()) * 1000 + 50);
   }
 
+  // ---------- Shelves (Continue / Just added) from the helper service ----------
+  var shelves = null;          // { continue: [], added: [], servers: [], errors: {} }
+  var shelvesAt = 0, shelvesTimer = null;
+  var SHELF_REFRESH_MS = 10 * 60 * 1000;
+
+  function loadShelves(force) {
+    if (!Platform.isWebOS || demo) return Promise.resolve();
+    clearTimeout(shelvesTimer);
+    shelvesTimer = setTimeout(function () { if (!document.hidden) loadShelves(true); }, SHELF_REFRESH_MS);
+    return Platform.service('getShelves', { force: !!force }).then(function (res) {
+      shelves = res; shelvesAt = Date.now();
+      renderCards();
+    }).catch(function (e) {
+      console.warn('Shelves unavailable:', e.message);
+      if (!shelves) { shelves = { continue: [], added: [], servers: [], errors: { service: e.message } }; renderCards(); }
+    });
+  }
+
+  function emptyMessage(mode) {
+    if (!shelves || !shelves.servers || !shelves.servers.length) {
+      return ['Connect your servers', 'Your Jellyfin, Navidrome and Audiobookshelf rows will appear here once they’re set up.'];
+    }
+    var failed = Object.keys(shelves.errors || {});
+    if (failed.length && failed.length >= shelves.servers.length) {
+      return ['Can’t reach your servers', 'Polaris will try again in a few minutes.'];
+    }
+    return mode === 'continue' ? ['Nothing to continue', 'Start something in Moonfin or Tonalo and it’ll show up here.']
+      : ['Nothing new yet', 'New films, episodes, albums and books will show up here.'];
+  }
+
   // ---------- Cards ----------
   function renderCards() {
     document.getElementById('continue-row').style.display = Store.get('showContinue') === false ? 'none' : '';
     var mode = Store.get('mode') === 'added' ? 'added' : 'continue';
     var row = document.getElementById('row-cards');
+    var focusedKey = (global.Nav.current() && row.contains(global.Nav.current())) ? global.Nav.current().getAttribute('data-key') : null;
     row.textContent = '';
+    row.style.transform = '';
     document.getElementById('tab-continue').classList.toggle('is-selected', mode === 'continue');
     document.getElementById('tab-added').classList.toggle('is-selected', mode === 'added');
 
-    var items = demo ? DEMO[mode] : [];
+    var items = demo ? DEMO[mode] : ((shelves && shelves[mode]) || []);
     if (!items.length) {
+      var msg = emptyMessage(mode);
       var empty = el('div', 'cards-empty');
       var text = el('div');
-      text.appendChild(el('strong', null, mode === 'continue' ? 'Nothing to continue yet' : 'Nothing new yet'));
-      text.appendChild(el('span', null, 'Your Jellyfin, Navidrome and Audiobookshelf rows will appear here once they’re connected.'));
+      text.appendChild(el('strong', null, msg[0]));
+      text.appendChild(el('span', null, msg[1]));
       empty.appendChild(text);
       row.appendChild(empty);
       return;
     }
 
-    items.forEach(function (it) {
+    items.forEach(function (it, i) {
       var card = el('button', 'card focusable');
       card.type = 'button';
       card.setAttribute('data-group', 'cards');
-      var art = el('div', 'card-art', it.art);
+      card.setAttribute('data-key', 'card:' + (it.key || i));
+      card.setAttribute('aria-label', it.title + ', ' + it.detail);
+      var art = el('div', 'card-art' + (it.square ? ' is-square' : ''), it.image ? null : (it.art || ''));
+      if (it.image) {
+        if (it.square) { var bg = el('img', 'cover-bg'); bg.alt = ''; bg.src = it.image; art.appendChild(bg); }
+        var img = el('img', it.square ? 'cover-fg' : null); img.alt = ''; img.src = it.image; art.appendChild(img);
+      }
       art.appendChild(el('span', 'card-source', it.source));
       if (typeof it.progress === 'number') {
         var bar = el('div', 'card-progress'), fill = el('span');
@@ -108,12 +155,35 @@
       card.appendChild(el('span', 'card-detail', it.detail));
       card.addEventListener('click', function () { launch(it.app, it.params); });
       row.appendChild(card);
+      if (focusedKey && card.getAttribute('data-key') === focusedKey) global.Nav.focus(card);
     });
+  }
+
+  // ---------- Sideways scrolling: keep the focused item within the 96 px safe margins ----------
+  function scrollIntoView(item) {
+    var track = item.parentNode;
+    if (!track || !track.classList || !track.classList.contains('row-track')) return;
+    var viewport = track.parentNode;
+    // Visible area: viewport minus its 26 px left padding, minus a right margin (96 px safe area on
+    // full-width rows; 16 px on the card row, which already ends before the 4th card / Orbi).
+    var visible = viewport.clientWidth - 26 - (viewport.classList.contains('row-viewport--cards') ? 16 : 96);
+    var shift = track.__shift || 0;
+    var left = item.offsetLeft, right = left + item.offsetWidth;
+    // Scroll by whole items so cards always line up with the margin.
+    var sib = item.nextElementSibling || item.previousElementSibling;
+    var step = sib ? Math.abs(sib.offsetLeft - item.offsetLeft) : item.offsetWidth;
+    if (left - shift < 0) shift = Math.floor(left / step) * step;
+    else if (right - shift > visible) shift = Math.ceil((right - visible) / step) * step;
+    var max = Math.max(0, Math.ceil((track.scrollWidth - visible) / step) * step);
+    shift = Math.max(0, Math.min(shift, max));
+    if (shift !== track.__shift) { track.__shift = shift; track.style.transform = shift ? 'translateX(' + (-shift) + 'px)' : ''; }
   }
 
   function setMode(mode) {
     Store.set('mode', mode);
     global.Nav.forget('cards');
+    var track = document.getElementById('row-cards');
+    track.__shift = 0;
     renderCards();
   }
 
@@ -140,6 +210,8 @@
   function renderApps() {
     var row = document.getElementById('row-apps');
     row.textContent = '';
+    row.__shift = 0;
+    row.style.transform = '';
     Catalog.visibleApps().forEach(function (app) {
       var tile = el('button', 'app-tile focusable');
       tile.type = 'button';
@@ -201,6 +273,10 @@
       document.getElementById('btn-settings').addEventListener('click', function () { global.Polaris.show('settings', { tab: 'general' }); });
       document.getElementById('btn-tvhome').addEventListener('click', function () { global.Polaris.exit(); });
       applyAppNames();
+      global.Nav.onChange(scrollIntoView);
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && Date.now() - shelvesAt > 2 * 60 * 1000) loadShelves();
+      });
       Store.onChange(function (key) {
         if (key === 'showContinue') renderCards();
         if (key === 'showAppNames') applyAppNames();
@@ -209,6 +285,7 @@
       this.render();
     },
     render: function () { renderCards(); renderApps(); renderInputs(); },
-    refreshApps: renderApps
+    refreshApps: renderApps,
+    loadShelves: loadShelves
   };
 })(window);
