@@ -32,10 +32,10 @@
   ].map(function (a) { return decorate({ id: a[0], name: a[1] }); });
 
   var FALLBACK_INPUTS = [
-    { id: 'com.webos.app.hdmi1', name: 'HDMI 1', port: 'Input 1' },
-    { id: 'com.webos.app.hdmi2', name: 'HDMI 2', port: 'Input 2' },
-    { id: 'com.webos.app.hdmi3', name: 'HDMI 3', port: 'Input 3' },
-    { id: 'com.webos.app.hdmi4', name: 'HDMI 4', port: 'Input 4' }
+    { id: 'com.webos.app.hdmi1', n: '1', name: 'HDMI 1', port: 'Input 1' },
+    { id: 'com.webos.app.hdmi2', n: '2', name: 'HDMI 2', port: 'Input 2' },
+    { id: 'com.webos.app.hdmi3', n: '3', name: 'HDMI 3', port: 'Input 3' },
+    { id: 'com.webos.app.hdmi4', n: '4', name: 'HDMI 4', port: 'Input 4' }
   ];
 
   function decorate(app) {
@@ -73,7 +73,7 @@
       var list = devices.filter(function (d) { return /^HDMI_\d$/.test(d.id) && d.appId; }).map(function (d) {
         var n = d.id.split('_')[1];
         var generic = d.label === 'HDMI ' + n || !d.label;
-        return { id: d.appId, name: d.label || 'HDMI ' + n, port: generic ? 'Input ' + n : 'HDMI ' + n };
+        return { id: d.appId, n: n, name: d.label || 'HDMI ' + n, port: generic ? 'Input ' + n : 'HDMI ' + n };
       });
       if (list.length) { state.inputs = list; state.live.inputs = true; }
     }).catch(function (e) { state.errors.inputs = e.message; });

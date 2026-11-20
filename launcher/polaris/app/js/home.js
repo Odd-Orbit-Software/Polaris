@@ -88,6 +88,26 @@
     clockTimer = setTimeout(tickClock, (60 - d.getSeconds()) * 1000 + 50);
   }
 
+  // A blurred, darkened copy of a cover, drawn once into a small canvas (cheap to show every frame).
+  function blurredCover(src) {
+    var c = document.createElement('canvas');
+    c.className = 'cover-bg';
+    c.width = 160; c.height = 90;
+    var img = new Image();
+    img.onload = function () {
+      var ctx = c.getContext('2d');
+      var hasFilter = typeof ctx.filter === 'string';
+      var w = c.width * 1.15, h = w * img.naturalHeight / (img.naturalWidth || 1);
+      if (hasFilter) ctx.filter = 'blur(7px)';
+      ctx.drawImage(img, (c.width - w) / 2, (c.height - h) / 2, w, h);
+      ctx.filter = 'none';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.55)'; // brightness 0.45
+      ctx.fillRect(0, 0, c.width, c.height);
+    };
+    img.src = src;
+    return c;
+  }
+
   // ---------- Shelves (Continue / Just added) from the helper service ----------
   var shelves = null;          // null = still loading; { continue, added, servers, errors }
   var shelvesAt = 0, shelvesTimer = null;
@@ -198,7 +218,7 @@
         card.setAttribute('aria-label', it.title + ', ' + it.detail + ', ' + it.source + (typeof it.progress === 'number' ? ', ' + it.progress + '% watched' : ''));
         var art = el('div', 'card-art' + (it.square ? ' is-square' : ''), it.image ? null : (it.art || ''));
         if (it.image) {
-          if (it.square) { var bg = el('img', 'cover-bg'); bg.alt = ''; bg.src = it.image; art.appendChild(bg); }
+          if (it.square) art.appendChild(blurredCover(it.image));
           var img = el('img', it.square ? 'cover-fg' : null); img.alt = ''; img.src = it.image; art.appendChild(img);
         }
         art.appendChild(el('span', 'card-source', it.source));
@@ -398,7 +418,7 @@
     row.textContent = '';
     var last = Catalog.lastInputId();
     Catalog.inputs().forEach(function (inp) {
-      var pill = el('button', 'input-pill focusable' + (inp.id === last ? ' is-last' : ''));
+      var pill = el('button', 'input-pill focusable' + (inp.id === last ? ' is-last' : '') + (inputsOn[inp.n] ? ' is-on' : ''));
       pill.type = 'button';
       pill.setAttribute('data-group', 'inputs');
       pill.setAttribute('data-key', 'input:' + inp.id);
@@ -407,17 +427,30 @@
       text.appendChild(el('span', 'input-name', inp.name));
       text.appendChild(el('span', 'input-port', portText(inp, last)));
       pill.appendChild(text);
-      pill.addEventListener('click', function () {
-        Store.set('lastInput', inp.id);
-        markLastInput(inp.id); // update in place: rebuilding the row would lose remote focus
-        launch(inp.id);
-      });
+      pill.appendChild(el('span', 'input-on', 'On'));
+      pill.addEventListener('click', function () { openInput(inp.id); });
       row.appendChild(pill);
       if (focusedKey === 'input:' + inp.id) global.Nav.focus(pill);
     });
     row.__shift = 0;
     row.style.transform = '';
     updateArrows(row);
+  }
+
+  function openInput(id) {
+    Store.set('lastInput', id);
+    markLastInput(id); // update in place: rebuilding the row would lose remote focus
+    launch(id);
+  }
+
+  // Inputs whose device is on and sending a picture (inputs.js): { '2': true, … }
+  var inputsOn = {};
+  function setInputsOn(map) {
+    inputsOn = map || {};
+    Catalog.inputs().forEach(function (inp) {
+      var pill = document.querySelector('#row-inputs [data-key="input:' + inp.id + '"]');
+      if (pill) pill.classList.toggle('is-on', !!inputsOn[inp.n]);
+    });
   }
 
   function markLastInput(id) {
@@ -534,6 +567,8 @@
       this.render();
     },
     render: function () { renderCards(); renderApps(); renderInputs(); },
+    openInput: openInput,
+    setInputsOn: setInputsOn,
     refreshApps: renderApps,
     loadShelves: loadShelves,
     isAppTile: isAppTile,

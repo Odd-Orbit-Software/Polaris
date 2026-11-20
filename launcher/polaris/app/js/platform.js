@@ -83,6 +83,20 @@
       return luna('luna://com.webos.service.eim/getAllInputStatus', {}).then(function (res) { return res.devices || []; });
     },
 
+    /** Which HDMI ports have a device that is on and sending a picture: { 1: true, 2: false, … }.
+        `signal` is the useful field; `5v` stays up on some devices in standby. The firmware spells
+        some values "FASLE", so only "TRUE" counts. This call doesn't push updates: poll it. */
+    hdmiSignal: function () {
+      return luna('luna://com.webos.service.eim/getHDMISignalInfo', {}).then(function (res) {
+        var out = {};
+        Object.keys(res).forEach(function (k) {
+          var m = /^HDMI(\d)$/.exec(k);
+          if (m && res[k]) out[m[1]] = res[k].signal === 'TRUE';
+        });
+        return out;
+      });
+    },
+
     /** Answer the TV's "may I start the screensaver?" questions. blockFn() → true to say "not now".
         Returns a Promise that rejects if the TV refuses Polaris this permission. */
     controlScreensaver: function (blockFn) {

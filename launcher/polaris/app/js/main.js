@@ -160,6 +160,7 @@
 
   function back() {
     if (screen === 'settings') { if (!global.Settings.back()) show('home'); return; }
+    if (global.InputWatch.dismiss()) { lastBack = 0; return; } // Orbi's "switch to it?" offer
     if (global.Home.isMoving()) { global.Home.endMove(); return; }
     // Back first takes you to the start of the row, then to your first app…
     if (global.Home.backToStart()) { lastBack = 0; return; }
@@ -368,6 +369,7 @@
   global.Home.init();
   global.Settings.init();
   global.Seasons.init();
+  global.InputWatch.init();
 
   var start = param('screen');
   if (start === 'home' || start === 'settings' || start === 'idle' || param('from') === 'home') {

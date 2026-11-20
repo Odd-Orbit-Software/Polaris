@@ -7,7 +7,7 @@ brand and Orbi the mascot. The TV's address and SSH key live in the git-ignored 
 - **Design:** `design/canvas/project/` (`*.dc.html` + `assets/`), mirrored from a private design canvas.
 - **Status (2026-11-19):**
   - Phases 0–5 are done and tested on the TV. Polaris opens at boot and on wake from standby, and the remote's Home button returns to Polaris.
-  - Polaris runs at about 57 fps on home and settings and 60 on idle.
+  - Polaris runs at about 57 fps on home and settings and 60 on idle (re-checked 2026-11-20 after fixing the Phase 5 cover-blur regression).
   - Phase 5 done 2026-11-19: Continue and Just added from Jellyfin, Audiobookshelf and Navidrome are live on the TV.
   - **Next:** Phase 6 polish, then the Phase 7 backlog.
 
@@ -266,7 +266,7 @@ A Settings tab showing what's being blocked, and warning if an LG update undoes 
 - **Date-driven themes:** Christmas (1–26 Dec, snow on the sky canvas), Halloween (24–31 Oct), St Patrick's (14–17 Mar), Easter (Good Friday–Easter Monday, computed), New Year's Eve (31 Dec–1 Jan, fireworks on the sky canvas), Perseids (11–13 Aug: stargazing Orbi plus real shooting stars; the Geminids, 13–14 Dec, only add shooting stars over the Christmas theme) and Birthdays (Settings → Birthdays: name + date; beats any season). Each theme is an Orbi outfit variant for every pose (sitting, welcome, tinkering, sleeping), plus sky tweaks. Prompts: `design/orbi-seasonal-prompts.md`.
   - *Code done (2026-11-19):* `js/seasons.js` (dates, Easter, priority, greetings, art swap from `assets/img/seasonal/<theme>/<pose>.webp` with fallback), sky effects (snow, confetti, petals, fireworks, shooting stars) in the twinkle loop, Settings → Seasons & birthdays (switch, up to 5 birthdays, name/day/month editor). Test with `?date=YYYY-MM-DD` or `?season=<id>`. *Art done (2026-11-20):* all 7 themes × 4 poses in `assets/img/seasonal/`, made with `design/tools/seasonal_convert.py` (keys green incl. St Patrick's darker backdrop, drops Gemini ghost leftovers, aligns each image to the everyday cutout by face and body; `js/seasonal-art.js` says how far hats and props reach so she keeps her size and place).
   - *TV frame rate (2026-11-20, home / settings / idle):* no effects 47.5 / 55.5 / 59.8; fireworks 46.5 / 54.3 / 59.9; snow + Geminids 44 / 52.7 / 59.5; petals 45–47 / 53.9 / 59.1; Perseids 48 / 55.5 / 59.8. Effects cost 0–4 fps after drawing particles as cached glow sprites (fireworks were 41 on home with two arcs per spark). On-screen keyboard for birthday names confirmed on the TV by the user (2026-11-20). **7.2 complete.**
-  - *Found while measuring:* home runs at ~48 fps even on the last build before seasonal work (was ~57 when the starfield was tuned), so something since then costs ~9 fps on home. Worth bisecting (Phase 6 scrolling titles and live shelf data are the first suspects).
+  - *Home fps regression found and fixed (2026-11-20):* bisected on the TV to Phase 5's blurred cover backdrops (`filter: blur(18px)` on square covers). The starfield behind redraws 30×/s, so the TV recomputed the blur every frame: home fell from ~57 to ~48 fps. Covers are now blurred once into a small canvas; home is back to 56–58.
 - **Art:** generate with `design/orbi-launcher-prompts.md` (same pose, new outfit), key out with the green-screen recipe, then check against the Orbi consistency checklist.
 - **Code:** a theme manifest (date ranges, then assets and sky options); Settings → General → Seasonal themes on/off. Snow must use the same one-canvas approach as the twinkles, to stay at about 57 fps.
 - **First target:** Winter, for December 2026.
@@ -275,6 +275,8 @@ A Settings tab showing what's being blocked, and warning if an LG update undoes 
 - **Live input status:** subscribe to `com.webos.service.eim` input status. Show each input's connected/active state, and a glowing "On" badge when a device (e.g. the PS5) is awake and sending a signal.
 - **Prompt:** when a device turns on while Polaris is showing, Orbi offers "PS5 just turned on: switch to it?" (one OK). Settings let you choose: offer / switch automatically / ignore.
 - **To investigate:** which `eim`/CEC fields reflect device power vs. a cable merely plugged in; whether a device can be woken over CEC from Polaris.
+  - *Done (2026-11-20):* `eim/getAllInputStatus` only says what's configured (`connected` is always true, `hdmiPlugIn` goes stale); **`eim/getHDMISignalInfo`** gives each port's `5v` and `signal` (`"TRUE"`/`"FALSE"`, and the firmware sometimes spells it `"FASLE"`). `signal` = the device is on and sending a picture. It doesn't push updates, so `js/inputs.js` polls it every 3 s while Polaris is on screen (no fps cost: home 56 fps). Inputs show a glowing **On** badge; when a device wakes, Orbi offers "PS5 Game Console just turned on" with **Switch to it** focused (one OK; Back or 20 s dismisses). Settings → General → *When a device turns on*: Offer to switch / Switch to it / Do nothing. No offer for devices already on when Polaris appears or returns, or while in Settings.
+  - *Not done:* waking a device over CEC from Polaris (`eim/cec/sendKeyEvent` exists; the PS5 reports `hasPowerKey: false`). Left untested so nothing on the TV gets switched on unasked.
 
 ### 7.4 Smart app order (medium)
 - **Usage counting:** count launches per app (decaying over about 2 weeks so habits can change).

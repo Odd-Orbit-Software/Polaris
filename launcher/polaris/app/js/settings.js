@@ -18,7 +18,9 @@
     { key: 'replaceHome', type: 'switch', name: 'Replace LG home', hint: 'The remote’s Home button opens Polaris. Press Back twice to reach LG’s home' },
     { key: 'splash', type: 'switch', name: 'Welcome screen', hint: 'Show Orbi’s welcome when the TV turns on' },
     { key: 'clock24', type: 'switch', name: '24-hour clock', hint: 'Off shows 12-hour time with am / pm' },
-    { key: 'showTips', type: 'switch', name: 'Tips from Orbi', hint: 'Tips and the Back hint on the home screen. Off for a cleaner screen' }
+    { key: 'showTips', type: 'switch', name: 'Tips from Orbi', hint: 'Tips and the Back hint on the home screen. Off for a cleaner screen' },
+    { key: 'inputWake', type: 'stepper', name: 'When a device turns on', hint: 'Left or right to change · e.g. your PS5, while Polaris is showing',
+      choices: ['offer', 'switch', 'ignore'], label: function (v) { return { offer: 'Offer to switch', 'switch': 'Switch to it', ignore: 'Do nothing' }[v]; } }
   ];
 
   var DESC = {
@@ -67,7 +69,8 @@
         row.appendChild(sw);
         row.addEventListener('click', function () { Store.set(s.key, !on); renderGeneral(); });
       } else {
-        var current = nearestChoice(s.choices, Number(value) || s.choices[0]);
+        var current = typeof s.choices[0] === 'string' ? (s.choices.indexOf(value) >= 0 ? value : s.choices[0])
+          : nearestChoice(s.choices, Number(value) || s.choices[0]);
         if (current !== value) Store.set(s.key, current); // snap an unexpected stored value
         var idx = s.choices.indexOf(current);
         row.setAttribute('aria-label', s.name + ', ' + s.label(current) + '. Use left and right to change.');
