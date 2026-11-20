@@ -23,8 +23,11 @@
 
   var DESC = {
     general: 'How Polaris looks and behaves.',
-    apps: 'Hidden apps stay installed. They just won’t appear on your launcher.'
+    apps: 'Hidden apps stay installed. They just won’t appear on your launcher.',
+    seasons: 'On someone’s birthday Orbi dresses up and the welcome screen says happy birthday.'
   };
+  var TABS = ['general', 'apps', 'seasons'];
+  var TAB_IDS = { general: 'stab-general', apps: 'stab-apps', seasons: 'stab-seasons' };
 
   function nearestChoice(choices, v) {
     var best = choices[0];
@@ -82,6 +85,170 @@
       list.appendChild(row);
     });
     refocus(list, focused);
+  }
+
+  // ---------- Seasons & birthdays ----------
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var MAX_BIRTHDAYS = 5;
+  var PLUS = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>';
+  var editing = null; // null = list; { index (-1 = new), name, day, month }
+
+  function birthdays() { return (Store.get('birthdays') || []).slice(); }
+  function daysIn(month) { return month === 2 ? 29 : [4, 6, 9, 11].indexOf(month) >= 0 ? 30 : 31; }
+  function dateLabel(b) { return b.day + ' ' + MONTHS[b.month - 1]; }
+
+  function row(key, name, hint) {
+    var r = document.createElement('button');
+    r.type = 'button';
+    r.className = 'setting-row focusable';
+    r.setAttribute('data-group', 'settings-seasons');
+    r.setAttribute('data-key', key);
+    r.innerHTML = '<span><span class="setting-name"></span><span class="setting-hint"></span></span>';
+    r.querySelector('.setting-name').textContent = name;
+    r.querySelector('.setting-hint').textContent = hint;
+    return r;
+  }
+
+  function stepperRow(key, name, choices, value, label, onSet) {
+    var r = row(key, name, 'Left or right to change');
+    var idx = Math.max(0, choices.indexOf(value));
+    var st = document.createElement('span');
+    st.className = 'stepper';
+    st.innerHTML = '<span class="arrow arrow--prev" aria-hidden="true">' + ARROW + '</span><span class="value"></span><span class="arrow arrow--next" aria-hidden="true">' + ARROW + '</span>';
+    st.querySelector('.value').textContent = label(choices[idx]);
+    st.querySelector('.arrow--prev').classList.toggle('is-end', idx === 0);
+    st.querySelector('.arrow--next').classList.toggle('is-end', idx === choices.length - 1);
+    r.appendChild(st);
+    r.setAttribute('aria-label', name + ', ' + label(choices[idx]) + '. Use left and right to change.');
+    r.__adjust = function (dir) { var n = Math.max(0, Math.min(choices.length - 1, idx + dir)); if (n !== idx) onSet(choices[n]); };
+    r.addEventListener('click', function () { onSet(choices[(idx + 1) % choices.length]); });
+    return r;
+  }
+
+  function renderSeasons(focusKey) {
+    var list = document.getElementById('settings-seasons');
+    var focused = focusKey || focusKeyOf(global.Nav.current());
+    list.textContent = '';
+    if (editing) renderEditor(list); else renderBirthdayList(list);
+    refocus(list, focused);
+    if (tab === 'seasons' && document.body.getAttribute('data-screen') === 'settings' &&
+        !(global.Nav.current() && list.contains(global.Nav.current())) && focusKey) {
+      var first = list.querySelector('.focusable');
+      if (first) global.Nav.focus(first);
+    }
+    renderSummary();
+  }
+
+  function renderBirthdayList(list) {
+    var on = Store.get('seasonal') !== false;
+    var sw = row('season:switch', 'Seasonal themes', 'Orbi dresses up for Christmas, Halloween, birthdays and more');
+    if (!on) sw.classList.add('is-off');
+    sw.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var swEl = document.createElement('span'); swEl.className = 'switch'; swEl.setAttribute('aria-hidden', 'true');
+    sw.appendChild(swEl);
+    sw.addEventListener('click', function () { Store.set('seasonal', !on); renderSeasons(); });
+    list.appendChild(sw);
+
+    var all = birthdays();
+    all.map(function (b, i) { return { b: b, i: i }; })
+      .sort(function (x, y) { return (x.b.month - y.b.month) || (x.b.day - y.b.day); })
+      .forEach(function (e) {
+        var r = row('bday:' + e.i, e.b.name, dateLabel(e.b));
+        r.classList.add('birthday-row');
+        var edit = document.createElement('span'); edit.className = 'row-action'; edit.textContent = 'Edit';
+        r.appendChild(edit);
+        r.addEventListener('click', function () { openEditor(e.i); });
+        list.appendChild(r);
+      });
+
+    if (all.length < MAX_BIRTHDAYS) {
+      var add = row('bday:add', 'Add a birthday', all.length ? 'Up to ' + MAX_BIRTHDAYS + ' birthdays' : 'Name and date. No year needed');
+      add.classList.add('add-row');
+      var plus = document.createElement('span'); plus.className = 'row-action row-action--icon'; plus.innerHTML = PLUS;
+      add.appendChild(plus);
+      add.addEventListener('click', function () { openEditor(-1); });
+      list.appendChild(add);
+    }
+  }
+
+  function openEditor(index) {
+    var b = index >= 0 ? birthdays()[index] : null;
+    var now = new Date();
+    editing = { index: index, name: b ? b.name : '', day: b ? b.day : now.getDate(), month: b ? b.month : now.getMonth() + 1 };
+    renderSeasons('bday-edit:name');
+  }
+
+  function closeEditor(focusKey) {
+    editing = null;
+    renderSeasons(focusKey || 'bday:add');
+  }
+
+  function renderEditor(list) {
+    var e = editing;
+    // Name: OK on the row puts the cursor in the box (the TV's keyboard opens); OK or Back closes it.
+    var nameRow = document.createElement('div');
+    nameRow.className = 'setting-row focusable name-row';
+    nameRow.tabIndex = -1;
+    nameRow.setAttribute('data-group', 'settings-seasons');
+    nameRow.setAttribute('data-key', 'bday-edit:name');
+    nameRow.innerHTML = '<span><span class="setting-name">Name</span><span class="setting-hint">Press OK to type</span></span>';
+    var input = document.createElement('input');
+    input.type = 'text'; input.className = 'name-input'; input.maxLength = 24;
+    input.setAttribute('aria-label', 'Name'); input.placeholder = 'Who’s it for?';
+    input.value = e.name;
+    input.addEventListener('input', function () { e.name = input.value; });
+    input.addEventListener('focus', function () { nameRow.classList.add('is-typing'); });
+    input.addEventListener('blur', function () { nameRow.classList.remove('is-typing'); });
+    nameRow.appendChild(input);
+    nameRow.addEventListener('click', function (ev) {
+      if (ev.target === input) return;
+      input.focus();
+      try { input.setSelectionRange(input.value.length, input.value.length); } catch (err) { /* not supported */ }
+    });
+    list.appendChild(nameRow);
+
+    var days = []; for (var d = 1; d <= daysIn(e.month); d++) days.push(d);
+    if (e.day > days.length) e.day = days.length;
+    list.appendChild(stepperRow('bday-edit:day', 'Day', days, e.day, String, function (v) { e.day = v; renderSeasons(); }));
+    list.appendChild(stepperRow('bday-edit:month', 'Month', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], e.month,
+      function (m) { return MONTHS[m - 1]; }, function (v) { e.month = v; renderSeasons(); }));
+
+    var actions = document.createElement('div');
+    actions.className = 'bday-actions';
+    function action(key, label, cls, fn) {
+      var btn = document.createElement('button');
+      btn.type = 'button'; btn.className = cls + ' focusable';
+      btn.setAttribute('data-group', 'settings-seasons-actions');
+      btn.setAttribute('data-key', key);
+      btn.textContent = label;
+      btn.addEventListener('click', fn);
+      actions.appendChild(btn);
+      return btn;
+    }
+    global.Nav.remember('settings-seasons-actions', action('bday-edit:save', 'Save', 'done-btn', saveBirthday)); // Down from Month lands on Save
+    if (e.index >= 0) action('bday-edit:remove', 'Remove', 'ghost-btn', function () {
+      var all = birthdays(); all.splice(e.index, 1);
+      Store.set('birthdays', all);
+      closeEditor();
+    });
+    action('bday-edit:cancel', 'Cancel', 'ghost-btn', function () { closeEditor(e.index >= 0 ? 'bday:' + e.index : null); });
+    list.appendChild(actions);
+  }
+
+  function saveBirthday() {
+    var e = editing;
+    var name = e.name.replace(/\s+/g, ' ').trim();
+    if (!name) {
+      global.Polaris.toast('Type a name first');
+      refocus(document.getElementById('settings-seasons'), 'bday-edit:name');
+      return;
+    }
+    var all = birthdays();
+    var b = { name: name, day: e.day, month: e.month };
+    var index = e.index;
+    if (index >= 0) all[index] = b; else { all.push(b); index = all.length - 1; }
+    Store.set('birthdays', all);
+    closeEditor('bday:' + index);
   }
 
   // ---------- Show & hide apps ----------
@@ -142,22 +309,26 @@
       var all = Catalog.apps(), hidden = Catalog.hiddenIds();
       var shown = all.filter(function (a) { return hidden.indexOf(a.id) < 0; }).length;
       text = shown + ' shown · ' + (all.length - shown) + ' hidden';
+    } else if (tab === 'seasons' && !editing) {
+      var n = birthdays().length;
+      text = n ? n + (n === 1 ? ' birthday' : ' birthdays') : '';
     }
     document.getElementById('settings-summary').textContent = text;
   }
 
   function setTab(name) {
-    tab = name === 'apps' ? 'apps' : 'general';
+    tab = TABS.indexOf(name) >= 0 ? name : 'general';
+    if (tab !== 'seasons') editing = null;
     document.getElementById('screen-settings').setAttribute('data-tab', tab);
-    ['general', 'apps'].forEach(function (t) {
-      var b = document.getElementById(t === 'general' ? 'stab-general' : 'stab-apps');
+    TABS.forEach(function (t) {
+      var b = document.getElementById(TAB_IDS[t]);
       b.classList.toggle('is-selected', t === tab);
       b.setAttribute('aria-selected', t === tab ? 'true' : 'false');
     });
     document.getElementById('settings-desc').textContent = DESC[tab];
     var grid = document.getElementById('settings-grid');
     grid.__shift = 0; grid.style.transform = '';
-    renderGeneral(); renderApps(); renderSummary();
+    renderGeneral(); renderApps(); renderSeasons(); renderSummary();
   }
 
   // Tabs switch when focused (after a short pause), like the home screen's shelves.
@@ -176,10 +347,13 @@
       document.getElementById('btn-done').addEventListener('click', function () { global.Polaris.show('home'); });
       document.getElementById('stab-general').addEventListener('click', function () { setTab('general'); });
       document.getElementById('stab-apps').addEventListener('click', function () { setTab('apps'); });
+      document.getElementById('stab-seasons').addEventListener('click', function () { setTab('seasons'); });
       global.Nav.onChange(onFocusChange);
       setTab('general');
     },
     setTab: setTab,
+    /** Back while editing a birthday: close the editor instead of leaving Settings. */
+    back: function () { if (tab === 'seasons' && editing) { closeEditor(editing.index >= 0 ? 'bday:' + editing.index : null); return true; } return false; },
     tab: function () { return tab; },
     render: function () { setTab(tab); }
   };

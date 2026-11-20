@@ -16,6 +16,8 @@
     appOrder: null,       // app ids in the user's chosen order (hold OK on an app to move it)
     showTips: true,       // Orbi's tips and the key hint
     tipsSeen: 0,          // how many of Orbi's tips have been shown
+    seasonal: true,       // Orbi dresses up for Christmas, Halloween, birthdays… (seasons.js)
+    birthdays: [],        // [{ name, day, month }] (month 1–12)
     lastInput: null
   };
 

@@ -159,7 +159,7 @@
   }
 
   function back() {
-    if (screen === 'settings') { show('home'); return; }
+    if (screen === 'settings') { if (!global.Settings.back()) show('home'); return; }
     if (global.Home.isMoving()) { global.Home.endMove(); return; }
     // Back first takes you to the start of the row, then to your first app…
     if (global.Home.backToStart()) { lastBack = 0; return; }
@@ -205,6 +205,18 @@
     if (screen === 'idle') { e.preventDefault(); show(beforeIdle); return; }
     if (screen === 'splash') { e.preventDefault(); endSplash(); return; }
     resetIdle();
+    // Typing in a text box (birthday name): letters, Backspace and Left/Right belong to the box.
+    // Up/Down leave it, OK or Back finish typing.
+    var active = document.activeElement;
+    if (active && active.tagName === 'INPUT') {
+      var row = Nav.current();
+      if (code === KEY.UP || code === KEY.DOWN) {
+        e.preventDefault(); active.blur(); if (row) Nav.focus(row); Nav.move(code === KEY.UP ? 'up' : 'down');
+      } else if (code === KEY.OK || code === KEY.BACK || code === KEY.ESC) {
+        e.preventDefault(); active.blur(); if (row) Nav.focus(row);
+      }
+      return;
+    }
     if (code !== KEY.BACK && code !== KEY.ESC && code !== KEY.BACKSPACE) lastBack = 0;
     global.Home.hideTip();
 
@@ -260,6 +272,7 @@
     refreshCatalog().then(function () { // pick up apps installed meanwhile
       if (params.keys) replayKeys(String(params.keys)); // testing aid, also on relaunch
     });
+    if (params.perf) setTimeout(function () { runPerf(String(params.perf)); }, 2500);
   });
 
   // Reload apps/inputs and redraw, keeping the remote's focus on the same tile.
@@ -354,6 +367,7 @@
   global.Sky.init();
   global.Home.init();
   global.Settings.init();
+  global.Seasons.init();
 
   var start = param('screen');
   if (start === 'home' || start === 'settings' || start === 'idle' || param('from') === 'home') {

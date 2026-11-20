@@ -172,6 +172,8 @@
     recover: recover,
     current: function () { return current; },
     forget: function (group) { delete memory[group]; },
+    /** Make `el` the one a row returns to (e.g. Save rather than whichever button is nearest). */
+    remember: function (group, el) { memory[group] = el; },
     onChange: function (fn) { listeners.push(fn); }
   };
 })(window);

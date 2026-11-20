@@ -25,12 +25,19 @@ Seasonal variants of the four launcher poses. Outputs are **derivatives**: they 
    chat, so the outfit stays identical across all four. **Re-attach it with every pose and every
    retry**, and start the prompt with *"Costume identical to the attached approved image."* Retries
    in a long chat drift (colours, patterns, clasps) if the approved image isn't in that message.
-6. Save the results as `raw/seasonal/<theme>/<pose>.png` and I'll key, trim and convert them.
-   Folder names (they match the code): `christmas`, `halloween`, `stpatricks`, `birthday`, `easter`,
+6. Save the results as `raw/seasonal/<theme>/<pose>.jpg` (Gemini's download) for step 7.
+   Folder names (use the code's ids for new themes): `christmas`, `halloween`, `stpatricks`, `birthday`, `easter`,
    `newyear`, `perseids`. Pose names: `sitting`, `welcome`, `sleeping`, `tinkering`. A theme can ship
    with only some poses; the rest fall back to the everyday Orbi.
-   Extra space above or around her is fine: I line each seasonal image up with the everyday art by
-   her face and body when converting, so tall ears or hats don't shrink her on screen.
+   Extra space above or around her is fine: the converter lines each seasonal image up with the
+   everyday art by her face and body, so tall ears or hats don't shrink her on screen.
+7. **Convert:** `python tools/seasonal_convert.py <launcher dir> <work dir> [raw folder ...]` (in a
+   venv with `opencv-python-headless` and `numpy`, plus ImageMagick). It keys out the green (also
+   St Patrick's darker backdrop), drops Gemini's ghost leftovers, aligns each image to
+   `cutouts/orbi-<pose>.png` by her face and body, and writes `polaris/app/assets/img/seasonal/<id>/<pose>.webp`
+   and `polaris/app/js/seasonal-art.js` (how far a hat or prop reaches past the everyday image).
+   Raw folder `meteor` becomes `perseids` and `newyears` becomes `newyear`. Check the PNGs in the
+   work dir on a dark background before committing.
 
 **Rules for all themes:**
 - No text anywhere: no "Merry Christmas", no "Happy Birthday", no lettering on eggs, cakes or presents.

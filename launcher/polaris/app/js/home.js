@@ -40,6 +40,8 @@
   }
   function dateText(d) { return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]; }
   function greeting(d) {
+    var special = global.Seasons && global.Seasons.greeting(); // birthday, Christmas Day…
+    if (special) return special;
     var h = d.getHours();
     return h < 5 ? 'Welcome back' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   }
@@ -541,6 +543,7 @@
     isMoving: function () { return !!movingKey; },
     backToStart: backToStart,
     showTip: showTip,
+    tickClock: tickClock,
     hideTip: hideTip,
     /** Calls fn once the current shelf load has finished (or straight away if none is running). */
     whenShelvesLoaded: function (fn) { if (shelves || demo || !Platform.isWebOS) fn(); else shelfListeners.push(fn); }
