@@ -277,6 +277,7 @@ A Settings tab showing what's being blocked, and warning if an LG update undoes 
 - **To investigate:** which `eim`/CEC fields reflect device power vs. a cable merely plugged in; whether a device can be woken over CEC from Polaris.
   - *Done (2026-11-20):* `eim/getAllInputStatus` only says what's configured (`connected` is always true, `hdmiPlugIn` goes stale); **`eim/getHDMISignalInfo`** gives each port's `5v` and `signal` (`"TRUE"`/`"FALSE"`, and the firmware sometimes spells it `"FASLE"`). `signal` = the device is on and sending a picture. It doesn't push updates, so `js/inputs.js` polls it every 3 s while Polaris is on screen (no fps cost: home 56 fps). Inputs show a glowing **On** badge; when a device wakes, Orbi offers "PS5 Game Console just turned on" with **Switch to it** focused (one OK; Back or 20 s dismisses). Settings → General → *When a device turns on*: Offer to switch / Switch to it / Do nothing. No offer for devices already on when Polaris appears or returns, or while in Settings.
   - *Not done:* waking a device over CEC from Polaris (`eim/cec/sendKeyEvent` exists; the PS5 reports `hasPowerKey: false`). Left untested so nothing on the TV gets switched on unasked.
+  - *Confirmed on the TV by the user (2026-11-20):* turning the PS5 on brings up Orbi's offer and switching works. **7.3 complete.**
 
 ### 7.4 Smart app order (medium)
 - **Usage counting:** count launches per app (decaying over about 2 weeks so habits can change).
