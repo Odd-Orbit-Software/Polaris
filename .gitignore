@@ -20,3 +20,6 @@ node_modules/
 
 # Local TV address / SSH key (see tv.conf.example)
 tv.conf
+
+# Photo editor (ART) sidecar files
+*.arp
