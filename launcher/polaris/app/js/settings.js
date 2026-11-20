@@ -23,6 +23,11 @@
       choices: ['offer', 'switch', 'ignore'], label: function (v) { return { offer: 'Offer to switch', 'switch': 'Switch to it', ignore: 'Do nothing' }[v]; } }
   ];
 
+  var APP_ORDER = [
+    { key: 'appOrderMode', type: 'stepper', name: 'App order', hint: 'Left or right to change · hold OK on a home-screen app to pin it',
+      choices: ['smart', 'fixed'], label: function (v) { return v === 'fixed' ? 'As arranged' : 'Most used first'; } }
+  ];
+
   var DESC = {
     general: 'How Polaris looks and behaves.',
     apps: 'Hidden apps stay installed. They just won’t appear on your launcher.',
@@ -45,16 +50,20 @@
   }
 
   // ---------- General ----------
-  function renderGeneral() {
-    var list = document.getElementById('settings-general');
+  function renderGeneral() { renderList('settings-general', GENERAL, renderGeneral); }
+  function renderAppOrder() { renderList('settings-apporder', APP_ORDER, renderAppOrder); }
+
+  // A list of switch / stepper rows (General, and App order on the apps tab).
+  function renderList(listId, items, rerender) {
+    var list = document.getElementById(listId);
     var focused = focusKeyOf(global.Nav.current());
     list.textContent = '';
-    GENERAL.forEach(function (s) {
+    items.forEach(function (s) {
       var value = Store.get(s.key);
       var row = document.createElement('button');
       row.type = 'button';
       row.className = 'setting-row focusable';
-      row.setAttribute('data-group', 'settings-general');
+      row.setAttribute('data-group', listId);
       row.setAttribute('data-key', 'setting:' + s.key);
       row.innerHTML = '<span><span class="setting-name"></span><span class="setting-hint"></span></span>';
       row.querySelector('.setting-name').textContent = s.name;
@@ -67,7 +76,7 @@
         var sw = document.createElement('span');
         sw.className = 'switch'; sw.setAttribute('aria-hidden', 'true');
         row.appendChild(sw);
-        row.addEventListener('click', function () { Store.set(s.key, !on); renderGeneral(); });
+        row.addEventListener('click', function () { Store.set(s.key, !on); rerender(); });
       } else {
         var current = typeof s.choices[0] === 'string' ? (s.choices.indexOf(value) >= 0 ? value : s.choices[0])
           : nearestChoice(s.choices, Number(value) || s.choices[0]);
@@ -81,7 +90,7 @@
         stepper.querySelector('.arrow--prev').classList.toggle('is-end', idx === 0);
         stepper.querySelector('.arrow--next').classList.toggle('is-end', idx === s.choices.length - 1);
         row.appendChild(stepper);
-        var set = function (next) { if (next !== idx) { Store.set(s.key, s.choices[next]); renderGeneral(); } };
+        var set = function (next) { if (next !== idx) { Store.set(s.key, s.choices[next]); rerender(); } };
         row.__adjust = function (dir) { set(Math.max(0, Math.min(s.choices.length - 1, idx + dir))); }; // Left/Right (main.js)
         row.addEventListener('click', function () { set((idx + 1) % s.choices.length); });
       }
@@ -296,7 +305,8 @@
     var rowStep = grid.children.length > 4 ? grid.children[4].offsetTop - grid.children[0].offsetTop : 0;
     if (!rowStep) { grid.style.transform = ''; grid.__shift = 0; return; }
     var shift = grid.__shift || 0;
-    var top = focused.offsetTop, bottom = top + focused.offsetHeight;
+    // Measured from the grid's first item: offsetTop counts from the panel, not the grid.
+    var top = focused.offsetTop - grid.children[0].offsetTop, bottom = top + focused.offsetHeight;
     var visible = viewport.clientHeight - 2 * 8;
     if (top - shift < 0) shift = Math.floor(top / rowStep) * rowStep;
     else if (bottom - shift > visible) shift = Math.ceil((bottom - visible) / rowStep) * rowStep;
@@ -331,7 +341,7 @@
     document.getElementById('settings-desc').textContent = DESC[tab];
     var grid = document.getElementById('settings-grid');
     grid.__shift = 0; grid.style.transform = '';
-    renderGeneral(); renderApps(); renderSeasons(); renderSummary();
+    renderGeneral(); renderAppOrder(); renderApps(); renderSeasons(); renderSummary();
   }
 
   // Tabs switch when focused (after a short pause), like the home screen's shelves.

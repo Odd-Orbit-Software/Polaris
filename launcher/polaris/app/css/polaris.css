@@ -204,6 +204,9 @@ body[data-screen="splash"] .splash-loading { animation: fade-up 0.8s ease-out 1s
 .orbi-tip-label { margin-right: 10px; font-family: var(--font-display); font-weight: 600; color: var(--gold); }
 
 /* Moving an app (hold OK): the tile lifts with a gold outline */
+/* Pinned in place (smart app order): a small gold dot in the corner */
+.app-tile { position: relative; }
+.app-tile.is-pinned::after { content: ''; position: absolute; top: 12px; right: 12px; width: 8px; height: 8px; border-radius: 4px; background: var(--gold); }
 .app-tile.is-moving, .app-tile.is-moving.is-focused { box-shadow: 0 0 0 4px var(--gold), 0 12px 32px rgba(0, 0, 0, 0.5); transform: translateY(-10px) scale(1.06); }
 
 /* Icons-only mode: the focused app still shows its name */
@@ -228,7 +231,7 @@ body[data-screen="splash"] .splash-loading { animation: fade-up 0.8s ease-out 1s
 .settings-grid-viewport.has-more-below { -webkit-mask-image: linear-gradient(to bottom, #000 85%, transparent); mask-image: linear-gradient(to bottom, #000 85%, transparent); }
 .settings-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-gap: 14px; transition: transform 0.25s ease; }
 .settings-list { display: grid; grid-template-columns: minmax(0, 1fr); grid-gap: 8px; margin-top: 20px; }
-#screen-settings:not([data-tab="apps"]) .settings-grid-viewport, #screen-settings:not([data-tab="general"]) #settings-general, #screen-settings:not([data-tab="seasons"]) #settings-seasons { display: none; }
+#screen-settings:not([data-tab="apps"]) .settings-grid-viewport, #screen-settings:not([data-tab="apps"]) #settings-apporder, #screen-settings:not([data-tab="general"]) #settings-general, #screen-settings:not([data-tab="seasons"]) #settings-seasons { display: none; }
 
 /* General settings rows: label + hint on the left, switch or ◀ value ▶ on the right */
 .setting-row { height: 70px; padding: 0 26px; border-radius: 18px; border: 2px solid var(--line-2); background: #1F2340; display: flex; align-items: center; justify-content: space-between; text-align: left; }

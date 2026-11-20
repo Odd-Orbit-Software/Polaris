@@ -81,6 +81,61 @@
     return Promise.all([appsP, inputsP]);
   }
 
+  // ---------- Smart app order (Phase 7.4) ----------
+  // Each launch adds 1 to an app's score; scores halve every 7 days, so a habit fades in ~2 weeks.
+  // Pinned apps (hold OK on a tile) keep their slot; everything else is sorted by score, ties
+  // keeping the saved order. The row is only rebuilt when Polaris comes back, never mid-browse.
+  var HALF_LIFE_MS = 7 * 864e5;
+  function scoreNow(u, now) { return u ? u.s * Math.pow(0.5, (now - u.t) / HALF_LIFE_MS) : 0; }
+
+  function recordLaunch(id) {
+    if (!id || !findApp(id)) return; // apps only, not inputs
+    var usage = Object.assign({}, Store.get('appUsage') || {}), now = Date.now();
+    usage[id] = { s: scoreNow(usage[id], now) + 1, t: now };
+    Object.keys(usage).forEach(function (k) { if (scoreNow(usage[k], now) < 0.01) delete usage[k]; }); // forgotten
+    Store.set('appUsage', usage);
+  }
+
+  function smartOrder(base) {
+    var usage = Store.get('appUsage') || {}, pins = Store.get('appPins') || {}, now = Date.now();
+    var n = base.length, slots = new Array(n), placed = {};
+    // Pinned apps first, into their slot (or the nearest free one if the row got shorter).
+    base.filter(function (a) { return pins[a.id] != null; })
+      .sort(function (x, y) { return pins[x.id] - pins[y.id]; })
+      .forEach(function (a) {
+        var want = Math.min(Math.max(0, pins[a.id] | 0), n - 1);
+        for (var d = 0; d < n; d++) {
+          var at = want + d < n && !slots[want + d] ? want + d : want - d >= 0 && !slots[want - d] ? want - d : -1;
+          if (at >= 0) { slots[at] = a; placed[a.id] = true; return; }
+        }
+      });
+    var rest = base.map(function (a, i) { return { a: a, i: i, s: scoreNow(usage[a.id], now) }; })
+      .filter(function (x) { return !placed[x.a.id]; })
+      .sort(function (x, y) { return (y.s - x.s) || (x.i - y.i); });
+    for (var k = 0, r = 0; k < n; k++) if (!slots[k]) slots[k] = rest[r++].a;
+    return slots;
+  }
+
+  // The saved order first; apps not in it (e.g. newly installed) keep the TV's order after them.
+  function savedOrder(hidden) {
+    var order = Store.get('appOrder') || [];
+    return state.apps.filter(function (a) { return hidden.indexOf(a.id) < 0; })
+      .map(function (a, i) { var o = order.indexOf(a.id); return { a: a, k: o < 0 ? 100000 + i : o }; })
+      .sort(function (x, y) { return x.k - y.k; }).map(function (x) { return x.a; });
+  }
+
+  // Switching to "As arranged" keeps the row exactly as it looks now.
+  Store.onChange(function (key) {
+    if (key !== 'appOrderMode' || Store.get('appOrderMode') !== 'fixed') return;
+    var now = smartOrder(savedOrder(global.Catalog.hiddenIds())).map(function (a) { return a.id; });
+    Store.set('appOrder', now);
+  });
+
+  function findApp(id) {
+    for (var i = 0; i < state.apps.length; i++) if (state.apps[i].id === id) return state.apps[i];
+    return null;
+  }
+
   global.Catalog = {
     load: load,
     status: function () { return { live: state.live, errors: state.errors, appCount: state.apps.length }; },
@@ -101,15 +156,14 @@
     },
     setHidden: function (ids) { Store.set('hidden', ids); },
     visibleApps: function () {
-      var hidden = this.hiddenIds();
-      var order = Store.get('appOrder') || [];
-      var list = state.apps.filter(function (a) { return hidden.indexOf(a.id) < 0; });
-      // The user's order first; apps not in it (e.g. newly installed) keep the TV's order after them.
-      return list.map(function (a, i) { var o = order.indexOf(a.id); return { a: a, k: o < 0 ? 100000 + i : o }; })
-        .sort(function (x, y) { return x.k - y.k; }).map(function (x) { return x.a; });
+      var fixed = savedOrder(this.hiddenIds());
+      return Store.get('appOrderMode') === 'fixed' ? fixed : smartOrder(fixed);
     },
     /** Save the order of the visible apps (ids), keeping hidden apps' positions out of the way. */
     setOrder: function (ids) { Store.set('appOrder', ids); },
+    recordLaunch: recordLaunch,
+    pins: function () { return Store.get('appPins') || {}; },
+    setPins: function (pins) { Store.set('appPins', pins); },
     lastInputId: function () { return Store.get('lastInput') || null; }
   };
 })(window);

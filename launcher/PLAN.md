@@ -284,6 +284,7 @@ A Settings tab showing what's being blocked, and warning if an LG update undoes 
 - **Setting:** App order = Smart / Manual.
 - **Manual mode** needs the reorder UI promised in the design: hold OK on a tile, move it with left/right, OK to drop. The order is saved in Store, then mirrored to the service.
 - Show/hide stays independent.
+  - *Done (2026-11-20), confirmed on the TV by the user (remote and Magic Remote pointer):* each launch from Polaris (app tiles and Continue cards) adds to a score that halves every 7 days (`appUsage`). **Smart** order (default): unpinned apps sort by score, ties keep the saved order, so nothing moves until there's real use. **Holding OK on an app pins it** to that slot (gold dot; `appPins`); moving it onto another pinned app swaps them; **Back in move mode unpins**. The row only re-sorts when Polaris is opened or comes back, never while browsing. Settings → Show & hide apps → *App order*: Most used first / As arranged (switching to As arranged freezes the current row). With the Magic Remote pointer OK arrives as a mouse click, so a 0.7 s pointer hold lifts/pins the app and a click places it. Also fixed: the Settings app grid measured from the panel instead of the grid, so it scrolled a row too early.
 
 ### 7.5 Orbi reacts (medium)
 Small, occasional Orbi moments on the home screen:

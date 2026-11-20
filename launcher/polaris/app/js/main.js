@@ -161,7 +161,7 @@
   function back() {
     if (screen === 'settings') { if (!global.Settings.back()) show('home'); return; }
     if (global.InputWatch.dismiss()) { lastBack = 0; return; } // Orbi's "switch to it?" offer
-    if (global.Home.isMoving()) { global.Home.endMove(); return; }
+    if (global.Home.isMoving()) { global.Home.endMove(true); return; } // Back = unpin (smart order)
     // Back first takes you to the start of the row, then to your first app…
     if (global.Home.backToStart()) { lastBack = 0; return; }
     // …and only from there does Back twice go to the LG home.

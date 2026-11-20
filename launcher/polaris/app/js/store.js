@@ -13,7 +13,10 @@
     splash: true,         // welcome splash on start-up
     replaceHome: true,    // remote's Home button brings back Polaris (helper service)
     clock24: true,        // 24-hour clock
-    appOrder: null,       // app ids in the user's chosen order (hold OK on an app to move it)
+    appOrder: null,       // app ids in the user's chosen order (fixed mode; tie-break in smart mode)
+    appOrderMode: 'smart', // 'smart' = most-used first, pinned apps stay put | 'fixed' (catalog.js)
+    appPins: {},          // { appId: slot } apps pinned by holding OK on them (smart mode)
+    appUsage: {},         // { appId: { s: score, t: last launch ms } } decaying launch counts
     showTips: true,       // Orbi's tips and the key hint
     tipsSeen: 0,          // how many of Orbi's tips have been shown
     seasonal: true,       // Orbi dresses up for Christmas, Halloween, birthdays… (seasons.js)

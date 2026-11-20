@@ -67,6 +67,7 @@
     if (launching === id) return;
     launching = id;
     setTimeout(function () { if (launching === id) launching = null; }, 4000);
+    Catalog.recordLaunch(id); // smart app order
     global.Polaris.toast((Platform.isWebOS ? 'Opening ' : 'Would open ') + appName(id) + (Platform.isWebOS ? '…' : ''));
     Platform.launchApp(id, params).catch(function (err) {
       launching = null;
@@ -372,14 +373,16 @@
     return box;
   }
 
-  function renderApps() {
+  function renderApps(shownIds) { // shownIds: draw exactly this order (while moving an app)
     var row = document.getElementById('row-apps');
     var cur = global.Nav.current();
     var focusedKey = cur && row.contains(cur) ? cur.getAttribute('data-key') : null;
     row.textContent = '';
     row.__shift = 0;
     row.style.transform = '';
-    Catalog.visibleApps().forEach(function (app) {
+    var pins = Catalog.pins();
+    var apps = shownIds ? shownIds.map(Catalog.find).filter(Boolean) : Catalog.visibleApps();
+    apps.forEach(function (app) {
       var tile = el('button', 'app-tile focusable');
       tile.type = 'button';
       tile.setAttribute('data-group', 'apps');
@@ -387,7 +390,14 @@
       tile.setAttribute('aria-label', app.name); // still announced when names are hidden
       tile.appendChild(appVisual(app));
       tile.appendChild(el('span', 'app-label', app.name));
-      tile.addEventListener('click', function () { launch(app.id, app.params); });
+      if (smart() && pins[app.id] != null) tile.classList.add('is-pinned');
+      tile.addEventListener('mousedown', function (e) { pointerDown(tile, e); });
+      tile.addEventListener('mouseleave', pointerCancel);
+      tile.addEventListener('click', function () {
+        if (swallowClick) { swallowClick = false; return; } // the release after a pointer hold
+        if (movingKey) { endMove(); return; }                 // pointer click places a lifted app
+        launch(app.id, app.params);
+      });
       row.appendChild(tile);
     });
     var edit = el('button', 'app-tile app-tile--edit focusable');
@@ -462,38 +472,92 @@
     });
   }
 
-  // ---------- Reordering apps: hold OK on an app, Left/Right to move, OK or Back to place ----------
+  // ---------- Reordering apps: hold OK on an app, Left/Right to move, OK to place ----------
+  // Smart order: holding OK pins the app to its slot (it stops moving with use); Back unpins it.
+  // Fixed order: the classic manual reorder, saved as the whole order.
   var movingKey = null;
+  function smart() { return Store.get('appOrderMode') !== 'fixed'; }
+
+  // Magic Remote pointer: OK arrives as a mouse click, not the OK key, so a hold is timed here.
+  var POINTER_HOLD_MS = 700, pointerHold = null, swallowClick = false;
+  function pointerDown(tile, e) {
+    swallowClick = false;
+    if (e.button !== 0 || movingKey) return;
+    pointerCancel();
+    pointerHold = setTimeout(function () {
+      pointerHold = null;
+      global.Nav.focus(tile);
+      if (startMove(tile)) swallowClick = true;
+    }, POINTER_HOLD_MS);
+  }
+  function pointerCancel() { clearTimeout(pointerHold); pointerHold = null; }
+  // The click (if any) follows mouseup in the same task; clear the flag after it either way.
+  document.addEventListener('mouseup', function () { pointerCancel(); setTimeout(function () { swallowClick = false; }, 0); });
+  // The row as shown. Launches change scores without re-sorting the row, so pin by what's on screen.
+  function visibleIds() {
+    return Array.prototype.map.call(document.querySelectorAll('#row-apps .app-tile:not(.app-tile--edit)'),
+      function (t) { return t.getAttribute('data-key').slice('app:'.length); });
+  }
+  function pinAt(id, slot) { var p = Object.assign({}, Catalog.pins()); p[id] = slot; Catalog.setPins(p); }
   function isAppTile(t) { return !!(t && t.classList && t.classList.contains('app-tile') && !t.classList.contains('app-tile--edit')); }
   function tileFor(key) { return key ? document.querySelector('#row-apps [data-key="' + key + '"]') : null; }
 
   function startMove(tile) {
     if (!isAppTile(tile) || movingKey) return false;
     movingKey = tile.getAttribute('data-key');
+    var id = movingKey.slice('app:'.length);
+    if (smart()) {
+      // Holding OK alone locks it where it is. Every other app also keeps its place while moving,
+      // so the row doesn't re-sort under the remote; it re-sorts next time Polaris opens.
+      var shown = visibleIds(), p0 = Object.assign({}, Catalog.pins());
+      p0[id] = shown.indexOf(id);
+      Catalog.setPins(p0);
+      tile.classList.add('is-pinned');
+      global.Polaris.toast('Pinned · left and right to move · OK to place · Back to unpin');
+    } else {
+      global.Polaris.toast('Move with left and right · OK to place');
+    }
     tile.classList.add('is-moving');
-    global.Polaris.toast('Move with left and right · OK to place');
     return true;
   }
 
   function moveBy(dir) {
     if (!movingKey) return;
-    var ids = Catalog.visibleApps().map(function (a) { return a.id; });
+    var ids = visibleIds();
     var id = movingKey.slice('app:'.length);
     var i = ids.indexOf(id), j = i + dir;
     if (i < 0 || j < 0 || j >= ids.length) return;
-    ids.splice(i, 1); ids.splice(j, 0, id);
-    Catalog.setOrder(ids);
-    renderApps(); // keeps focus on the same tile (by key)
+    if (smart()) {
+      // Take slot j; a pinned app already there swaps into our old slot, unpinned ones flow around.
+      var p = Object.assign({}, Catalog.pins());
+      if (p[ids[j]] != null) p[ids[j]] = i;
+      p[id] = j;
+      Catalog.setPins(p);
+      ids.splice(i, 1); ids.splice(j, 0, id);
+      renderApps(ids); // swap with the neighbour on screen; a full re-sort waits until Polaris reopens
+    } else {
+      ids.splice(i, 1); ids.splice(j, 0, id);
+      Catalog.setOrder(ids);
+      renderApps(); // keeps focus on the same tile (by key)
+    }
     var tile = tileFor(movingKey);
     if (tile) { tile.classList.add('is-moving'); global.Nav.focus(tile); }
   }
 
-  function endMove() {
+  function endMove(unpin) {
     if (!movingKey) return false;
+    var id = movingKey.slice('app:'.length);
     var tile = tileFor(movingKey);
     if (tile) tile.classList.remove('is-moving');
     movingKey = null;
-    global.Polaris.toast('Order saved');
+    if (!smart()) { global.Polaris.toast('Order saved'); return true; }
+    if (unpin) {
+      var p = Object.assign({}, Catalog.pins()); delete p[id]; Catalog.setPins(p);
+      if (tile) tile.classList.remove('is-pinned'); // it finds its usual place next time Polaris opens
+      global.Polaris.toast('Unpinned · it will move with how often you use it');
+    } else {
+      global.Polaris.toast('Pinned here');
+    }
     return true;
   }
 
@@ -513,7 +577,7 @@
 
   // ---------- Tips from Orbi: one per start, until each has been shown once ----------
   var TIPS = [
-    'Hold OK on an app to move it.',
+    'Hold OK on an app to pin it in place. The rest sort themselves by use.',
     'Press Back to jump to the start of a row.',
     'Press Back twice to go to the LG home.',
     'The gear opens Settings: hide apps, the screensaver and more.'
@@ -563,6 +627,7 @@
         if (key === 'showAppNames') applyAppNames();
         if (key === 'showTips') applyTips();
         if (key === 'clock24') tickClock();
+        if (key === 'appOrderMode') renderApps();
       });
       this.render();
     },
