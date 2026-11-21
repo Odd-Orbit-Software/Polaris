@@ -63,6 +63,13 @@
 
   // Apps take 2–5 s to appear on webOS: confirm the press straight away so it isn't repeated.
   var launching = null;
+  // Settings → Servers → Open Jellyfin items in: Moonfin (default) or the official Jellyfin app.
+  var MOONFIN = 'org.moonfin.webos', JELLYFIN_APP = 'org.jellyfin.webos';
+  function cardApp(it) { return it.app === MOONFIN && Store.get('jellyfinApp') === 'jellyfin' ? JELLYFIN_APP : it.app; }
+  function cardSource(it) {
+    return it.app === MOONFIN && Store.get('jellyfinApp') === 'jellyfin' ? String(it.source || '').replace(/^Moonfin · /, '') : it.source;
+  }
+
   function launch(id, params) {
     if (launching === id) return;
     launching = id;
@@ -143,7 +150,7 @@
       return { title: 'Polaris’s helper isn’t responding', body: 'Press OK to try again.', action: 'retry' };
     }
     if (!shelves || !shelves.servers || !shelves.servers.length) {
-      return { title: 'Connect your servers', body: 'Add Jellyfin, Navidrome or Audiobookshelf in the Polaris project’s servers.secret.json, then deploy. Setup on the TV is coming.', action: null };
+      return { title: 'Connect your servers', body: 'Press OK to add Jellyfin, Navidrome or Audiobookshelf, on the TV or with your phone.', action: 'servers' };
     }
     if (failedServers().length >= shelves.servers.length) {
       return { title: 'Can’t reach your servers', body: 'Check they’re on, then press OK to try again.', action: 'retry' };
@@ -209,6 +216,9 @@
         if (state.action === 'retry') {
           panel.addEventListener('click', function () { global.Polaris.toast('Checking your servers…'); loadShelves(true); });
         }
+        if (state.action === 'servers') {
+          panel.addEventListener('click', function () { global.Polaris.show('settings', { tab: 'servers' }); });
+        }
       }
       row.appendChild(panel);
       if (hadFocus) focusTarget = panel;
@@ -218,13 +228,13 @@
         card.type = 'button';
         card.setAttribute('data-group', 'cards');
         card.setAttribute('data-key', 'card:' + (it.key || i));
-        card.setAttribute('aria-label', it.title + ', ' + it.detail + ', ' + it.source + (typeof it.progress === 'number' ? ', ' + it.progress + '% watched' : ''));
+        card.setAttribute('aria-label', it.title + ', ' + it.detail + ', ' + cardSource(it) + (typeof it.progress === 'number' ? ', ' + it.progress + '% watched' : ''));
         var art = el('div', 'card-art' + (it.square ? ' is-square' : ''), it.image ? null : (it.art || ''));
         if (it.image) {
           if (it.square) art.appendChild(blurredCover(it.image));
           var img = el('img', it.square ? 'cover-fg' : null); img.alt = ''; img.src = it.image; art.appendChild(img);
         }
-        art.appendChild(el('span', 'card-source', it.source));
+        art.appendChild(el('span', 'card-source', cardSource(it)));
         if (typeof it.progress === 'number') {
           var bar = el('div', 'card-progress'), fill = el('span');
           fill.style.width = it.progress + '%';
@@ -235,7 +245,7 @@
         title.appendChild(el('span', null, it.title));
         card.appendChild(title);
         card.appendChild(el('span', 'card-detail', it.detail));
-        card.addEventListener('click', function () { launch(it.app, it.params); });
+        card.addEventListener('click', function () { launch(cardApp(it), it.params); });
         row.appendChild(card);
         if (focusedKey && card.getAttribute('data-key') === focusedKey) focusTarget = card;
       });
@@ -625,7 +635,7 @@
         if (!document.hidden && Date.now() - shelvesAt > 2 * 60 * 1000) loadShelves();
       });
       Store.onChange(function (key) {
-        if (key === 'showContinue') renderCards();
+        if (key === 'showContinue' || key === 'jellyfinApp') renderCards();
         if (key === 'showAppNames') applyAppNames();
         if (key === 'showTips') applyTips();
         if (key === 'clock24') tickClock();

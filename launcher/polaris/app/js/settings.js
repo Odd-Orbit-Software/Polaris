@@ -2,7 +2,7 @@
 (function (global) {
   'use strict';
 
-  var Catalog = global.Catalog, Store = global.Store;
+  var Catalog = global.Catalog, Store = global.Store, Platform = global.Platform;
   var tab = 'general';
 
   var IDLE_CHOICES = [1, 2, 3, 5, 10, 15, 30];
@@ -53,11 +53,12 @@
   var DESC = {
     general: 'How Polaris looks and behaves.',
     sky: 'The sky follows the real sunrise and sunset. Worked out on the TV; your location never leaves it.',
+    servers: 'Where Continue and Just added come from. Details are tested, then kept only on the TV.',
     apps: 'Hidden apps stay installed. They just won’t appear on your launcher.',
     seasons: 'On someone’s birthday Orbi dresses up and the welcome screen says happy birthday.'
   };
-  var TABS = ['general', 'sky', 'apps', 'seasons'];
-  var TAB_IDS = { general: 'stab-general', sky: 'stab-sky', apps: 'stab-apps', seasons: 'stab-seasons' };
+  var TABS = ['general', 'sky', 'servers', 'apps', 'seasons'];
+  var TAB_IDS = { general: 'stab-general', sky: 'stab-sky', servers: 'stab-servers', apps: 'stab-apps', seasons: 'stab-seasons' };
 
   function nearestChoice(choices, v) {
     var best = choices[0];
@@ -133,11 +134,11 @@
   function daysIn(month) { return month === 2 ? 29 : [4, 6, 9, 11].indexOf(month) >= 0 ? 30 : 31; }
   function dateLabel(b) { return b.day + ' ' + MONTHS[b.month - 1]; }
 
-  function row(key, name, hint) {
+  function row(key, name, hint, group) {
     var r = document.createElement('button');
     r.type = 'button';
     r.className = 'setting-row focusable';
-    r.setAttribute('data-group', 'settings-seasons');
+    r.setAttribute('data-group', group || 'settings-seasons');
     r.setAttribute('data-key', key);
     r.innerHTML = '<span><span class="setting-name"></span><span class="setting-hint"></span></span>';
     r.querySelector('.setting-name').textContent = name;
@@ -145,8 +146,8 @@
     return r;
   }
 
-  function stepperRow(key, name, choices, value, label, onSet) {
-    var r = row(key, name, 'Left or right to change');
+  function stepperRow(key, name, choices, value, label, onSet, group, hint) {
+    var r = row(key, name, hint || 'Left or right to change', group);
     var idx = Math.max(0, choices.indexOf(value));
     var st = document.createElement('span');
     st.className = 'stepper';
@@ -287,6 +288,236 @@
     closeEditor('bday:' + index);
   }
 
+  // ---------- Servers (Phase 7.8): set up Jellyfin, Navidrome, Audiobookshelf on the TV or by phone ----------
+  // Details go straight to the helper service (tested, then saved root-only); this page never
+  // keeps passwords or tokens, and the service never sends them back.
+  var SERVERS = [
+    { id: 'jellyfin', name: 'Jellyfin', user: 'username', secret: 'password', what: 'Films and shows' },
+    { id: 'navidrome', name: 'Navidrome', user: 'username', secret: 'password', what: 'Music' },
+    { id: 'audiobookshelf', name: 'Audiobookshelf', user: null, secret: 'token', what: 'Audiobooks and podcasts' }
+  ];
+  var srv = { list: null, editing: null, pairing: null, busy: false, pollTimer: null };
+  var SG = 'settings-servers';
+
+  function serverById(id) { for (var i = 0; i < SERVERS.length; i++) if (SERVERS[i].id === id) return SERVERS[i]; return null; }
+  function hostOf(url) { var m = /^https?:\/\/([^\/:]+)/i.exec(url || ''); return m ? m[1] : url; }
+
+  function loadServers() {
+    if (!Platform.isWebOS) { srv.list = srv.list || { jellyfin: { url: 'https://jellyfin.example.com', username: 'me', hasSecret: true }, navidrome: null, audiobookshelf: null }; renderServers(); return; }
+    Platform.service('getServers').then(function (r) { srv.list = r.servers || {}; renderServers(); })
+      .catch(function () { srv.list = {}; renderServers(); });
+  }
+
+  function renderServers(focusKey) {
+    var list = document.getElementById('settings-servers');
+    var focused = focusKey || focusKeyOf(global.Nav.current());
+    list.textContent = '';
+    if (srv.pairing) renderPairing(list);
+    else if (srv.editing) renderServerEditor(list);
+    else renderServerList(list);
+    refocus(list, focused);
+    if (tab === 'servers' && document.body.getAttribute('data-screen') === 'settings' &&
+        !(global.Nav.current() && list.contains(global.Nav.current())) && focusKey) {
+      var first = list.querySelector('.focusable');
+      if (first) global.Nav.focus(first);
+    }
+    renderSummary();
+  }
+
+  function renderServerList(list) {
+    var status = global.ServerStatus ? global.ServerStatus.states() : {};
+    SERVERS.forEach(function (sv) {
+      var c = srv.list ? srv.list[sv.id] : null;
+      var hint = !srv.list ? 'Checking…' : !c ? sv.what + ' · not set up'
+        : hostOf(c.url) + ' · ' + (status[sv.id] && !status[sv.id].up ? 'not responding' : status[sv.id] ? 'connected' : 'set up');
+      var r = row('srv:' + sv.id, sv.name, hint, SG);
+      if (c && status[sv.id] && !status[sv.id].up) r.classList.add('is-warning');
+      var act = document.createElement('span'); act.className = 'row-action'; act.textContent = c ? 'Edit' : 'Set up';
+      r.appendChild(act);
+      r.addEventListener('click', function () { openServerEditor(sv.id); });
+      list.appendChild(r);
+    });
+    var phone = row('srv:phone', 'Set up with your phone', 'Scan a QR code and paste addresses, passwords and tokens on your phone', SG);
+    var pa = document.createElement('span'); pa.className = 'row-action'; pa.textContent = 'Show code';
+    phone.appendChild(pa);
+    phone.addEventListener('click', startPairing);
+    list.appendChild(phone);
+    list.appendChild(stepperRow('srv:jfapp', 'Open Jellyfin items in', ['moonfin', 'jellyfin'], Store.get('jellyfinApp') === 'jellyfin' ? 'jellyfin' : 'moonfin',
+      function (v) { return v === 'jellyfin' ? 'Jellyfin' : 'Moonfin'; },
+      function (v) { Store.set('jellyfinApp', v); renderServers(); }, SG, 'Left or right to change · for Continue and Just added'));
+  }
+
+  // ----- On-TV editor -----
+  function openServerEditor(id) {
+    var sv = serverById(id), c = (srv.list && srv.list[id]) || {};
+    srv.editing = { id: id, url: c.url || '', username: c.username || '', secret: '', hasSecret: !!c.hasSecret, exists: !!c.url };
+    renderServers('srv-edit:url');
+  }
+  function closeServerEditor() { var id = srv.editing && srv.editing.id; srv.editing = null; renderServers(id ? 'srv:' + id : 'srv:jellyfin'); }
+
+  function inputRow(key, label, value, type, placeholder, onInput) {
+    var r = document.createElement('div');
+    r.className = 'setting-row focusable name-row';
+    r.tabIndex = -1;
+    r.setAttribute('data-group', SG);
+    r.setAttribute('data-key', key);
+    r.innerHTML = '<span><span class="setting-name"></span><span class="setting-hint">Press OK to type</span></span>';
+    r.querySelector('.setting-name').textContent = label;
+    var input = document.createElement('input');
+    input.type = type; input.className = 'name-input server-input'; input.value = value;
+    input.setAttribute('aria-label', label); input.placeholder = placeholder || '';
+    input.setAttribute('autocapitalize', 'off'); input.setAttribute('autocomplete', 'off'); input.spellcheck = false;
+    input.addEventListener('input', function () { onInput(input.value); });
+    input.addEventListener('focus', function () { r.classList.add('is-typing'); });
+    input.addEventListener('blur', function () { r.classList.remove('is-typing'); });
+    r.appendChild(input);
+    r.addEventListener('click', function (ev) {
+      if (ev.target === input) return;
+      input.focus();
+      try { input.setSelectionRange(input.value.length, input.value.length); } catch (err) { /* not supported */ }
+    });
+    return r;
+  }
+
+  function renderServerEditor(list) {
+    var e = srv.editing, sv = serverById(e.id);
+    list.appendChild(inputRow('srv-edit:url', sv.name + ' address', e.url, 'url', 'https://' + sv.id + '.example.com', function (v) { e.url = v; }));
+    if (sv.user) list.appendChild(inputRow('srv-edit:user', 'User name', e.username, 'text', '', function (v) { e.username = v; }));
+    list.appendChild(inputRow('srv-edit:secret', sv.secret === 'token' ? 'API token' : 'Password', '', 'password',
+      e.hasSecret ? 'Saved · type to replace' : '', function (v) { e.secret = v; }));
+    var actions = document.createElement('div');
+    actions.className = 'bday-actions';
+    function action(key, label, cls, fn) {
+      var btn = document.createElement('button');
+      btn.type = 'button'; btn.className = cls + ' focusable';
+      btn.setAttribute('data-group', SG + '-actions');
+      btn.setAttribute('data-key', key);
+      btn.textContent = label;
+      btn.addEventListener('click', fn);
+      actions.appendChild(btn);
+      return btn;
+    }
+    global.Nav.remember(SG + '-actions', action('srv-edit:save', srv.busy ? 'Testing…' : 'Test & save', 'done-btn', saveServerNow));
+    if (e.exists) action('srv-edit:remove', 'Remove', 'ghost-btn', removeServerNow);
+    action('srv-edit:cancel', 'Cancel', 'ghost-btn', closeServerEditor);
+    list.appendChild(actions);
+  }
+
+  function saveServerNow() {
+    var e = srv.editing, sv = serverById(e.id);
+    if (srv.busy) return;
+    var payload = { name: e.id, url: e.url.trim() };
+    if (sv.user) payload[sv.user] = e.username.trim();
+    if (e.secret) payload[sv.secret] = e.secret;
+    if (!Platform.isWebOS) { global.Polaris.toast('Would test and save ' + sv.name); return; }
+    srv.busy = true; renderServers('srv-edit:save');
+    global.Polaris.toast('Testing ' + sv.name + '…');
+    Platform.service('saveServer', payload).then(function (r) {
+      srv.busy = false; srv.list = r.servers || srv.list; srv.editing = null;
+      global.Polaris.toast(sv.name + ' connected and saved');
+      afterServersChanged();
+      renderServers('srv:' + sv.id);
+    }).catch(function (err) {
+      srv.busy = false;
+      global.Polaris.toast(err.message || 'Couldn’t save');
+      renderServers('srv-edit:save');
+    });
+  }
+
+  function removeServerNow() {
+    var e = srv.editing, sv = serverById(e.id);
+    if (!Platform.isWebOS) { srv.editing = null; renderServers('srv:' + sv.id); return; }
+    Platform.service('removeServer', { name: e.id }).then(function (r) {
+      srv.list = r.servers || srv.list; srv.editing = null;
+      global.Polaris.toast(sv.name + ' removed');
+      afterServersChanged();
+      renderServers('srv:' + sv.id);
+    }).catch(function (err) { global.Polaris.toast(err.message || 'Couldn’t remove'); });
+  }
+
+  function afterServersChanged() {
+    global.Home.loadShelves(true);
+    if (global.ServerStatus) global.ServerStatus.recheck();
+  }
+
+  // ----- Phone setup: QR code for a page the helper serves on the home network -----
+  function startPairing() {
+    if (!Platform.isWebOS) { srv.pairing = { url: 'http://192.0.2.10:8730/s/demo-code-for-the-browser', expires: Date.now() + 600000, saved: [], errors: {} }; renderServers('srv-pair:done'); return; }
+    Platform.service('startPairing').then(function (r) {
+      srv.pairing = r.pairing; renderServers('srv-pair:done'); pollPairing();
+    }).catch(function (err) { global.Polaris.toast(err.message || 'Couldn’t start phone setup'); });
+  }
+  function pollPairing() {
+    clearTimeout(srv.pollTimer);
+    if (!srv.pairing) return;
+    srv.pollTimer = setTimeout(function () {
+      Platform.service('pairingStatus').then(function (r) {
+        if (!srv.pairing) return;
+        srv.list = r.servers || srv.list;
+        var p = r.pairing || {};
+        var before = srv.pairing.saved.length;
+        if (p.open) srv.pairing = p;
+        else { srv.pairing.closed = p.closed || { reason: 'closed' }; srv.pairing.saved = (p.closed && p.closed.saved) || srv.pairing.saved; }
+        if (srv.pairing.saved.length !== before) afterServersChanged();
+        updatePairingStatus();
+        if (p.open) pollPairing();
+      }).catch(pollPairing);
+    }, 2000);
+  }
+  function stopPairing() {
+    clearTimeout(srv.pollTimer);
+    var was = srv.pairing;
+    srv.pairing = null;
+    if (was && !was.closed && Platform.isWebOS) Platform.service('stopPairing').catch(function () {});
+    renderServers('srv:phone');
+  }
+
+  function renderPairing(list) {
+    var box = document.createElement('div');
+    box.className = 'pair-box';
+    var canvas = document.createElement('canvas');
+    canvas.className = 'pair-qr';
+    try { global.QR.draw(canvas, srv.pairing.url, 7); } catch (err) { /* link too long: the text below still works */ }
+    box.appendChild(canvas);
+    var text = document.createElement('div');
+    text.className = 'pair-text';
+    text.innerHTML = '<strong>Scan with your phone’s camera</strong>' +
+      '<span>Your phone must be on the same Wi-Fi as the TV. Fill in your servers on the page that opens; each one is tested before it’s saved.</span>' +
+      '<span class="pair-url"></span><span class="pair-status" id="pair-status" role="status"></span>';
+    text.querySelector('.pair-url').textContent = srv.pairing.url.replace(/^http:\/\//, '');
+    box.appendChild(text);
+    list.appendChild(box);
+    var actions = document.createElement('div');
+    actions.className = 'bday-actions';
+    var done = document.createElement('button');
+    done.type = 'button'; done.className = 'done-btn focusable';
+    done.setAttribute('data-group', SG + '-actions'); done.setAttribute('data-key', 'srv-pair:done');
+    done.textContent = 'Close';
+    done.addEventListener('click', stopPairing);
+    actions.appendChild(done);
+    list.appendChild(actions);
+    updatePairingStatus();
+  }
+
+  function updatePairingStatus() {
+    var el = document.getElementById('pair-status');
+    if (!el || !srv.pairing) return;
+    var p = srv.pairing, saved = (p.saved || []).map(function (id) { return serverById(id).name; });
+    var errs = Object.keys(p.errors || {}).map(function (id) { return serverById(id).name + ': ' + p.errors[id]; });
+    var msg;
+    if (p.closed) {
+      msg = p.closed.reason === 'saved' ? 'All set: ' + saved.join(', ') + ' saved. Press Close.'
+        : p.closed.reason === 'expired' ? 'The code has expired. Press Close, then show a new one.'
+        : 'Phone setup has closed. Press Close.';
+    } else {
+      var mins = Math.max(1, Math.round((p.expires - Date.now()) / 60000));
+      msg = (saved.length ? 'Saved: ' + saved.join(', ') + '. ' : 'Waiting for your phone… ') + (errs.length ? errs.join(' · ') + '. ' : '') +
+        'Open for ' + mins + ' more min.';
+    }
+    el.textContent = msg;
+    el.classList.toggle('is-done', !!(p.closed && p.closed.reason === 'saved'));
+  }
+
   // ---------- Show & hide apps ----------
   function renderApps() {
     var grid = document.getElementById('settings-grid');
@@ -363,6 +594,8 @@
   function setTab(name) {
     tab = TABS.indexOf(name) >= 0 ? name : 'general';
     if (tab !== 'seasons') editing = null;
+    if (tab !== 'servers') { srv.editing = null; if (srv.pairing) stopPairing(); }
+    if (tab === 'servers' && !srv.editing && !srv.pairing) loadServers();
     document.getElementById('screen-settings').setAttribute('data-tab', tab);
     TABS.forEach(function (t) {
       var b = document.getElementById(TAB_IDS[t]);
@@ -372,7 +605,7 @@
     document.getElementById('settings-desc').textContent = DESC[tab];
     var grid = document.getElementById('settings-grid');
     grid.__shift = 0; grid.style.transform = '';
-    renderGeneral(); renderSky(); renderAppOrder(); renderApps(); renderSeasons(); renderSummary();
+    renderGeneral(); renderSky(); renderServers(); renderAppOrder(); renderApps(); renderSeasons(); renderSummary();
   }
 
   // Tabs switch when focused (after a short pause), like the home screen's shelves.
@@ -391,15 +624,21 @@
       document.getElementById('btn-done').addEventListener('click', function () { global.Polaris.show('home'); });
       document.getElementById('stab-general').addEventListener('click', function () { setTab('general'); });
       document.getElementById('stab-sky').addEventListener('click', function () { setTab('sky'); });
+      document.getElementById('stab-servers').addEventListener('click', function () { setTab('servers'); });
       document.getElementById('stab-apps').addEventListener('click', function () { setTab('apps'); });
       document.getElementById('stab-seasons').addEventListener('click', function () { setTab('seasons'); });
       global.Nav.onChange(onFocusChange);
-      if (global.ServerStatus) global.ServerStatus.onChange(renderSummary);
+      if (global.ServerStatus) global.ServerStatus.onChange(function () { renderSummary(); if (tab === 'servers' && !srv.editing && !srv.pairing) renderServers(); });
       setTab('general');
     },
     setTab: setTab,
     /** Back while editing a birthday: close the editor instead of leaving Settings. */
-    back: function () { if (tab === 'seasons' && editing) { closeEditor(editing.index >= 0 ? 'bday:' + editing.index : null); return true; } return false; },
+    back: function () {
+      if (tab === 'seasons' && editing) { closeEditor(editing.index >= 0 ? 'bday:' + editing.index : null); return true; }
+      if (tab === 'servers' && srv.pairing) { stopPairing(); return true; }
+      if (tab === 'servers' && srv.editing) { closeServerEditor(); return true; }
+      return false;
+    },
     tab: function () { return tab; },
     render: function () { setTab(tab); }
   };

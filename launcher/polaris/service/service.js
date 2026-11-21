@@ -14,6 +14,7 @@
 var Service = require('webos-service');
 var fs = require('fs');
 var media = require('./media.js');
+var setup = require('./setup.js');
 
 var POLARIS = 'ie.oddorbit.polaris';
 var LG_HOME = 'com.webos.app.home';
@@ -213,6 +214,55 @@ service.register('serverStatus', function (msg) {
   });
 });
 
+// ---------- Server setup (Phase 7.8) ----------
+// Elevated methods can be called by any app on the TV, so the ones that change or reveal setup
+// details only answer Polaris itself. Secrets never leave the service in any reply.
+function fromPolaris(msg) {
+  var sender = String(msg.sender || '');
+  if (sender === POLARIS || sender.indexOf(POLARIS + ' ') === 0 || sender.indexOf(POLARIS + '-') === 0) return true;
+  log('setup: refused a call from ' + (sender || 'an unknown sender'));
+  msg.respond({ returnValue: false, errorText: 'Only Polaris can change server settings' });
+  return false;
+}
+
+/** { jellyfin: { url, username, hasSecret } | null, … } — never passwords or tokens. */
+service.register('getServers', function (msg) {
+  msg.respond({ returnValue: true, servers: media.serverSummary() });
+});
+
+/** Test and save one server: { name, url, username?, password? | token? }. */
+service.register('saveServer', function (msg) {
+  if (!fromPolaris(msg)) return;
+  var p = msg.payload || {};
+  media.saveServer(String(p.name || ''), p).then(function () {
+    msg.respond({ returnValue: true, servers: media.serverSummary() });
+  }, function (e) {
+    msg.respond({ returnValue: false, errorText: e.message });
+  });
+});
+
+service.register('removeServer', function (msg) {
+  if (!fromPolaris(msg)) return;
+  var ok = media.removeServer(String((msg.payload || {}).name || ''));
+  msg.respond({ returnValue: ok, servers: media.serverSummary() });
+});
+
+/** Phone setup: open (or extend) the setup page and return its link for the QR code. */
+service.register('startPairing', function (msg) {
+  if (!fromPolaris(msg)) return;
+  setup.start().then(function (info) { msg.respond({ returnValue: true, pairing: info }); },
+    function (e) { msg.respond({ returnValue: false, errorText: e.message }); });
+});
+service.register('pairingStatus', function (msg) {
+  if (!fromPolaris(msg)) return;
+  msg.respond({ returnValue: true, pairing: setup.info(), servers: media.serverSummary() });
+});
+service.register('stopPairing', function (msg) {
+  if (!fromPolaris(msg)) return;
+  setup.stop('closed on the TV');
+  msg.respond({ returnValue: true });
+});
+
 service.register('getConfig', function (msg) {
   msg.respond({ returnValue: true, config: config });
 });
@@ -237,6 +287,7 @@ service.register('ping', function (msg) {
 });
 
 // ---------- Start ----------
+setup.setLogger(log);
 media.setLogger(log);
 loadConfig();
 // Stay running (services otherwise exit after a few idle seconds).

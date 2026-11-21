@@ -57,6 +57,8 @@
       poll(true);
     },
     summary: summary,
+    /** { name: { up, since } } for Settings → Servers. */
+    states: function () { return servers; },
     /** Settings re-renders its footer when the status changes. */
     onChange: function (fn) { listeners.push(fn); },
     /** home.js: a shelf refresh just failed or succeeded for some servers, so check now. */

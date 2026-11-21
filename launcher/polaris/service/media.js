@@ -10,7 +10,7 @@ var https = require('https');
 var urlLib = require('url');
 var crypto = require('crypto');
 
-var DIR = '/var/lib/polaris';
+var DIR = process.env.POLARIS_DIR || '/var/lib/polaris'; // override only for local tests
 var SERVERS_FILE = DIR + '/servers.json';
 var TOKEN_FILE = DIR + '/jellyfin-session.json';
 var CLIENT = 'Polaris', VERSION = '0.1.0';
@@ -317,8 +317,92 @@ function checkServers(force) {
   return statusPending;
 }
 
+// ---------- Server setup from the TV or a phone (Phase 7.8) ----------
+// Fields per server. 'secret' fields are never sent back out of this module.
+var FIELDS = {
+  jellyfin: { user: 'username', secret: 'password' },
+  navidrome: { user: 'username', secret: 'password' },
+  audiobookshelf: { user: null, secret: 'token' }
+};
+
+/** What Settings may show: address and user name, and whether a secret is stored. Never the secret. */
+function serverSummary() {
+  var servers = readJson(SERVERS_FILE) || {}, out = {};
+  Object.keys(FIELDS).forEach(function (n) {
+    var c = servers[n];
+    out[n] = c && c.url ? { url: base(c.url), username: FIELDS[n].user ? c[FIELDS[n].user] || '' : null, hasSecret: !!c[FIELDS[n].secret] }
+      : null;
+  });
+  return out;
+}
+
+// A real sign-in with the new details (not just "is it up"), so mistakes show before saving.
+function testServer(name, cfg) {
+  if (name === 'jellyfin') {
+    return request('POST', base(cfg.url) + '/Users/AuthenticateByName', { headers: jfHeaders(), body: { Username: cfg.username, Pw: cfg.password }, timeout: 8000 })
+      .then(function (r) { if (!r.AccessToken) throw new Error('sign-in failed'); });
+  }
+  if (name === 'navidrome') return PINGS.navidrome(cfg);
+  return request('GET', base(cfg.url) + '/api/me', { headers: { Authorization: 'Bearer ' + cfg.token }, timeout: 8000 });
+}
+
+function friendlyError(msg) {
+  if (/HTTP 401|HTTP 403|Wrong username|sign-in failed|not authorized/i.test(msg)) return 'Wrong user name, password or token';
+  if (/ENOTFOUND|EAI_AGAIN/.test(msg)) return 'Address not found';
+  if (/ECONNREFUSED/.test(msg)) return 'Nothing answered at that address';
+  if (/timeout|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH/.test(msg)) return 'No answer (is the server on and reachable from the TV?)';
+  if (/HTTP 404|bad JSON/.test(msg)) return 'That address answered but isn’t this kind of server';
+  return msg;
+}
+
+/** Test then save one server. input: { url, username?, password? | token? }.
+    An empty secret keeps the stored one, but only for the same address: changing the address
+    always needs the secret again, so nothing can redirect a stored password to another server. */
+function saveServer(name, input) {
+  var f = FIELDS[name];
+  if (!f) return Promise.reject(new Error('Unknown server'));
+  input = input || {};
+  var url = base(String(input.url || '').trim());
+  if (!/^https?:\/\/[^\s\/]+/i.test(url)) return Promise.reject(new Error('Enter an address starting with http:// or https://'));
+  var servers = readJson(SERVERS_FILE) || {}, old = servers[name] || {};
+  var cfg = { url: url };
+  if (f.user) {
+    cfg[f.user] = String(input[f.user] || '').trim();
+    if (!cfg[f.user]) return Promise.reject(new Error('Enter a user name'));
+  }
+  var secret = String(input[f.secret] || '');
+  if (!secret) {
+    if (old[f.secret] && base(old.url) === url && (!f.user || old[f.user] === cfg[f.user])) secret = old[f.secret];
+    else return Promise.reject(new Error(f.secret === 'token' ? 'Enter the API token' : 'Enter the password'));
+  }
+  cfg[f.secret] = secret;
+  return testServer(name, cfg).then(function () {
+    servers = readJson(SERVERS_FILE) || {};
+    servers[name] = cfg;
+    writePrivate(SERVERS_FILE, servers);
+    if (name === 'jellyfin') { try { fs.unlinkSync(TOKEN_FILE); } catch (e) { /* none yet */ } }
+    cache = null; statusAt = 0;
+    log('setup: ' + name + ' saved');
+  }, function (e) { throw new Error(friendlyError(e.message)); });
+}
+
+function removeServer(name) {
+  if (!FIELDS[name]) return false;
+  var servers = readJson(SERVERS_FILE) || {};
+  delete servers[name];
+  writePrivate(SERVERS_FILE, servers);
+  if (name === 'jellyfin') { try { fs.unlinkSync(TOKEN_FILE); } catch (e) { /* none */ } }
+  cache = null; statusAt = 0; delete status[name];
+  log('setup: ' + name + ' removed');
+  return true;
+}
+
 module.exports = {
   setLogger: function (fn) { log = fn; },
+  serverSummary: serverSummary,
+  saveServer: saveServer,
+  removeServer: removeServer,
+  SERVER_FIELDS: FIELDS,
   getShelves: getShelves,
   checkServers: checkServers,
   configured: function () { var s = readJson(SERVERS_FILE); return !!s; }

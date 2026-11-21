@@ -1,5 +1,5 @@
 {
-  "_readme": "Copy to servers.secret.json (git-ignored) and fill in. deploy.sh copies it to the TV (/var/lib/polaris/servers.json, root-only). Leave a server out to skip it. Use the address the TV can reach: a LAN address like http://192.0.2.20:8096 or your https hostname.",
+  "_readme": "Optional: you can set servers up on the TV instead (Settings → Servers, by remote or phone). Or copy this to servers.secret.json (git-ignored) and fill in; deploy.sh copies it to the TV (/var/lib/polaris/servers.json, root-only) the first time, or with --servers to replace what the TV has. Leave a server out to skip it. Use the address the TV can reach: a LAN address like http://192.0.2.20:8096 or your https hostname.",
 
   "jellyfin": {
     "url": "https://jellyfin.example.com",
