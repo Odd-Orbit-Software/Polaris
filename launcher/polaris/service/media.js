@@ -181,7 +181,7 @@ function audiobookshelf(cfg) {
     return {
       key: 'abs:' + item.id, source: 'Tonalo · ' + (isPodcast ? 'Podcast' : 'Audiobook'), title: md.title || 'Untitled',
       detail: detail, progress: prog && prog.progress != null ? Math.round(prog.progress * 100) : null,
-      app: 'tonalo', params: { abs: item.id }, square: true,
+      app: 'tonalo', params: { abs: item.id }, square: true, media: isPodcast ? 'podcast' : 'audiobook',
       ts: kind === 'continue' ? (prog ? prog.lastUpdate || 0 : 0) : (item.addedAt || 0),
       _img: base(cfg.url) + '/api/items/' + item.id + '/cover?width=400', _imgHeaders: auth
     };

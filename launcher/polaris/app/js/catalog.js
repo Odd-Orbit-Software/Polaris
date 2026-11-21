@@ -11,19 +11,20 @@
   var STYLE = {
     'org.moonfin.webos': { mono: 'M', color: V }, 'tonalo': { mono: 'T', color: T },
     'youtube.leanback.v4': { mono: 'Y', color: W }, 'com.crunchyroll.webapp': { mono: 'C', color: G },
-    'amazon': { mono: 'P', color: M }, 'com.apple.appletv': { mono: 'A', color: W }, 'org.jellyfin.webos': { mono: 'J', color: V }
+    'amazon': { mono: 'P', color: M }, 'com.apple.appletv': { mono: 'A', color: W }, 'org.jellyfin.webos': { mono: 'J', color: V },
+    'software.oddorbit.voxfolio': { mono: 'V', color: G }
   };
 
   // Default visibility (until the user changes anything in Settings → Show & hide apps):
   // these are shown; other store apps are shown too, so newly installed apps appear; LG system apps
   // and the ones in DEFAULT_HIDDEN start hidden.
-  var DEFAULT_SHOWN = ['org.moonfin.webos', 'tonalo', 'youtube.leanback.v4', 'com.crunchyroll.webapp', 'amazon', 'com.apple.appletv'];
+  var DEFAULT_SHOWN = ['org.moonfin.webos', 'tonalo', 'software.oddorbit.voxfolio', 'youtube.leanback.v4', 'com.crunchyroll.webapp', 'amazon', 'com.apple.appletv'];
   var DEFAULT_HIDDEN = ['org.webosbrew.hbchannel', 'org.jellyfin.webos'];
   // Never listed (Polaris itself; inputs have their own row).
   var EXCLUDE = [Platform.APP_ID, 'com.webos.app.hdmi1', 'com.webos.app.hdmi2', 'com.webos.app.hdmi3', 'com.webos.app.hdmi4'];
 
   var FALLBACK_APPS = [
-    ['org.moonfin.webos', 'Moonfin'], ['tonalo', 'Tonalo'], ['youtube.leanback.v4', 'YouTube'],
+    ['org.moonfin.webos', 'Moonfin'], ['tonalo', 'Tonalo'], ['software.oddorbit.voxfolio', 'Vox Folio'], ['youtube.leanback.v4', 'YouTube'],
     ['com.crunchyroll.webapp', 'Crunchyroll'], ['amazon', 'Prime Video'], ['com.apple.appletv', 'Apple TV'],
     ['org.jellyfin.webos', 'Jellyfin'], ['org.webosbrew.hbchannel', 'Homebrew Channel'], ['com.webos.app.lgchannels', 'LG Channels'],
     ['com.webos.app.browser', 'Web Browser'], ['com.webos.app.mediadiscovery', 'Media Player'], ['com.webos.app.igallery', 'Art Gallery'],

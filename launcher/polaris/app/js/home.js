@@ -64,10 +64,19 @@
   // Apps take 2–5 s to appear on webOS: confirm the press straight away so it isn't repeated.
   var launching = null;
   // Settings → Servers → Open Jellyfin items in: Moonfin (default) or the official Jellyfin app.
-  var MOONFIN = 'org.moonfin.webos', JELLYFIN_APP = 'org.jellyfin.webos';
-  function cardApp(it) { return it.app === MOONFIN && Store.get('jellyfinApp') === 'jellyfin' ? JELLYFIN_APP : it.app; }
+  // Settings → Servers → Open audiobooks in: Vox Folio (default; opens straight to the book via
+  // params.abs) or Tonalo. Podcasts and music stay with Tonalo.
+  var MOONFIN = 'org.moonfin.webos', JELLYFIN_APP = 'org.jellyfin.webos', VOX_FOLIO = 'software.oddorbit.voxfolio';
+  function useVoxFolio(it) { return it.media === 'audiobook' && Store.get('audiobookApp') !== 'tonalo'; }
+  function cardApp(it) {
+    if (it.app === MOONFIN && Store.get('jellyfinApp') === 'jellyfin') return JELLYFIN_APP;
+    if (useVoxFolio(it)) return VOX_FOLIO;
+    return it.app;
+  }
   function cardSource(it) {
-    return it.app === MOONFIN && Store.get('jellyfinApp') === 'jellyfin' ? String(it.source || '').replace(/^Moonfin · /, '') : it.source;
+    if (it.app === MOONFIN && Store.get('jellyfinApp') === 'jellyfin') return String(it.source || '').replace(/^Moonfin · /, '');
+    if (useVoxFolio(it)) return 'Vox Folio · Audiobook';
+    return it.source;
   }
 
   function launch(id, params) {
@@ -635,7 +644,7 @@
         if (!document.hidden && Date.now() - shelvesAt > 2 * 60 * 1000) loadShelves();
       });
       Store.onChange(function (key) {
-        if (key === 'showContinue' || key === 'jellyfinApp') renderCards();
+        if (key === 'showContinue' || key === 'jellyfinApp' || key === 'audiobookApp') renderCards();
         if (key === 'showAppNames') applyAppNames();
         if (key === 'showTips') applyTips();
         if (key === 'clock24') tickClock();

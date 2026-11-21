@@ -31,7 +31,8 @@
     skyCity: 'auto',      // 'auto' (from the TV's time zone) or a city id in daylight.js
     nightFrom: '23:00',   // night mode start: 'off' | 'sunset+1|2|3' | 'HH:MM'
     nightUntil: 'sunrise', // night mode end: 'sunrise' | 'HH:MM'
-    jellyfinApp: 'moonfin' // Continue / Just added Jellyfin cards open in: 'moonfin' | 'jellyfin'
+    jellyfinApp: 'moonfin', // Continue / Just added Jellyfin cards open in: 'moonfin' | 'jellyfin'
+    audiobookApp: 'voxfolio' // audiobook cards open in: 'voxfolio' (straight to the book) | 'tonalo'
   };
 
   function read() {

@@ -345,6 +345,9 @@
     list.appendChild(stepperRow('srv:jfapp', 'Open Jellyfin items in', ['moonfin', 'jellyfin'], Store.get('jellyfinApp') === 'jellyfin' ? 'jellyfin' : 'moonfin',
       function (v) { return v === 'jellyfin' ? 'Jellyfin' : 'Moonfin'; },
       function (v) { Store.set('jellyfinApp', v); renderServers(); }, SG, 'Left or right to change · for Continue and Just added'));
+    list.appendChild(stepperRow('srv:absapp', 'Open audiobooks in', ['voxfolio', 'tonalo'], Store.get('audiobookApp') === 'tonalo' ? 'tonalo' : 'voxfolio',
+      function (v) { return v === 'tonalo' ? 'Tonalo' : 'Vox Folio'; },
+      function (v) { Store.set('audiobookApp', v); renderServers(); }, SG, 'Left or right to change · Vox Folio opens the book itself; podcasts use Tonalo'));
   }
 
   // ----- On-TV editor -----
