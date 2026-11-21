@@ -29,13 +29,35 @@
       choices: ['smart', 'fixed'], label: function (v) { return v === 'fixed' ? 'As arranged' : 'Most used first'; } }
   ];
 
+  // Sky & night (daylight.js)
+  function clockLabel(hhmm) {
+    if (Store.get('clock24') !== false) return hhmm;
+    var h = +hhmm.split(':')[0], m = hhmm.split(':')[1];
+    return ((h % 12) || 12) + (m === '00' ? '' : ':' + m) + (h < 12 ? ' am' : ' pm');
+  }
+  var SKY = [
+    { key: 'skyDaylight', type: 'switch', name: 'Sky follows daylight', hint: 'Dawn, day, dusk and twilight colours from your sunrise and sunset. Off keeps the night sky' },
+    { key: 'skyCity', type: 'stepper', name: 'Location', hint: function () { return 'Left or right to change · ' + global.Daylight.todayText(); },
+      choices: global.Daylight.CITY_IDS, label: function (v) { return global.Daylight.cityName(v); } },
+    { key: 'nightFrom', type: 'stepper', name: 'Night mode', hint: 'Left or right to change · dims Polaris by a quarter and slows the twinkle',
+      choices: global.Daylight.NIGHT_FROM, label: function (v) {
+        if (v === 'off') return 'Off';
+        if (v.indexOf('sunset+') === 0) return v.slice(7) + ' h after sunset';
+        return 'From ' + clockLabel(v);
+      } },
+    { key: 'nightUntil', type: 'stepper', name: 'Night mode ends', hint: 'Left or right to change · back to full brightness from then',
+      choices: global.Daylight.NIGHT_UNTIL, label: function (v) { return v === 'sunrise' ? 'At sunrise' : 'At ' + clockLabel(v); } }
+  ];
+  var PHASE_NAMES = { dawn: 'dawn', day: 'day', dusk: 'dusk', twilight: 'twilight', night: 'night' };
+
   var DESC = {
     general: 'How Polaris looks and behaves.',
+    sky: 'The sky follows the real sunrise and sunset. Worked out on the TV; your location never leaves it.',
     apps: 'Hidden apps stay installed. They just won’t appear on your launcher.',
     seasons: 'On someone’s birthday Orbi dresses up and the welcome screen says happy birthday.'
   };
-  var TABS = ['general', 'apps', 'seasons'];
-  var TAB_IDS = { general: 'stab-general', apps: 'stab-apps', seasons: 'stab-seasons' };
+  var TABS = ['general', 'sky', 'apps', 'seasons'];
+  var TAB_IDS = { general: 'stab-general', sky: 'stab-sky', apps: 'stab-apps', seasons: 'stab-seasons' };
 
   function nearestChoice(choices, v) {
     var best = choices[0];
@@ -52,6 +74,7 @@
 
   // ---------- General ----------
   function renderGeneral() { renderList('settings-general', GENERAL, renderGeneral); }
+  function renderSky() { renderList('settings-sky', SKY, renderSky); }
   function renderAppOrder() { renderList('settings-apporder', APP_ORDER, renderAppOrder); }
 
   // A list of switch / stepper rows (General, and App order on the apps tab).
@@ -68,7 +91,7 @@
       row.setAttribute('data-key', 'setting:' + s.key);
       row.innerHTML = '<span><span class="setting-name"></span><span class="setting-hint"></span></span>';
       row.querySelector('.setting-name').textContent = s.name;
-      row.querySelector('.setting-hint').textContent = s.hint;
+      row.querySelector('.setting-hint').textContent = typeof s.hint === 'function' ? s.hint() : s.hint;
 
       if (s.type === 'switch') {
         var on = value !== false;
@@ -323,6 +346,9 @@
       var all = Catalog.apps(), hidden = Catalog.hiddenIds();
       var shown = all.filter(function (a) { return hidden.indexOf(a.id) < 0; }).length;
       text = shown + ' shown · ' + (all.length - shown) + ' hidden';
+    } else if (tab === 'sky') {
+      var ph = global.Daylight.phase();
+      text = Store.get('skyDaylight') === false ? '' : 'Sky now: ' + (PHASE_NAMES[ph] || ph);
     } else if (tab === 'seasons' && !editing) {
       var n = birthdays().length;
       text = n ? n + (n === 1 ? ' birthday' : ' birthdays') : '';
@@ -342,7 +368,7 @@
     document.getElementById('settings-desc').textContent = DESC[tab];
     var grid = document.getElementById('settings-grid');
     grid.__shift = 0; grid.style.transform = '';
-    renderGeneral(); renderAppOrder(); renderApps(); renderSeasons(); renderSummary();
+    renderGeneral(); renderSky(); renderAppOrder(); renderApps(); renderSeasons(); renderSummary();
   }
 
   // Tabs switch when focused (after a short pause), like the home screen's shelves.
@@ -360,6 +386,7 @@
     init: function () {
       document.getElementById('btn-done').addEventListener('click', function () { global.Polaris.show('home'); });
       document.getElementById('stab-general').addEventListener('click', function () { setTab('general'); });
+      document.getElementById('stab-sky').addEventListener('click', function () { setTab('sky'); });
       document.getElementById('stab-apps').addEventListener('click', function () { setTab('apps'); });
       document.getElementById('stab-seasons').addEventListener('click', function () { setTab('seasons'); });
       global.Nav.onChange(onFocusChange);

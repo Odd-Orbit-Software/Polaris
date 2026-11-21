@@ -31,7 +31,7 @@
   var SPLASH_MS = SPLASH_MAX_MS; // used by the perf test's start delay
   var BACK_TWICE_MS = 2000;
   var TV_SCREENSAVER_AFTER_MS = 60 * 60 * 1000; // after 1 h on Polaris's idle screen, let the TV's own power-saving take over
-  var FOCUS_IN = { home: '#row-apps .focusable', general: '#settings-general .focusable', apps: '#settings-grid .focusable' };
+  var FOCUS_IN = { home: '#row-apps .focusable', general: '#settings-general .focusable', sky: '#settings-sky .focusable', seasons: '#settings-seasons .focusable', apps: '#settings-grid .focusable' };
 
   var screen = document.body.getAttribute('data-screen');
   var lastFocus = {};
@@ -370,6 +370,7 @@
   global.Home.init();
   global.Settings.init();
   global.Seasons.init();
+  global.Daylight.init();
   global.InputWatch.init();
   global.OrbiReacts.init();
 

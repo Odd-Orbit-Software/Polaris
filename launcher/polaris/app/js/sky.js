@@ -20,23 +20,81 @@
     return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   }
 
-  function paintBase(canvas, rnd) {
-    var ctx = canvas.getContext('2d');
-    var w = canvas.width, h = canvas.height;
+  // ---------- Still layer: daylight tint + sun + still stars, repainted at most once a minute ----------
+  // daylight.js sets the look; painting it into this canvas (rather than extra full-screen layers)
+  // keeps the TV's per-frame work unchanged.
+  var base = { canvas: null, stars: [], look: { dawn: 0, day: 0, dusk: 0, twilight: 0, stars: 1, sun: null, night: 0 } };
+  var TINTS = { // [vertical direction, stops]
+    dawn: ['up', [[0, 242, 150, 120, 0.24], [0.35, 190, 120, 200, 0.12], [0.7, 9, 11, 29, 0]]],
+    day: ['down', [[0, 70, 105, 190, 0.24], [0.6, 55, 80, 165, 0.16], [1, 80, 120, 200, 0.22]]],
+    dusk: ['up', [[0, 242, 140, 80, 0.30], [0.3, 214, 96, 140, 0.18], [0.6, 90, 60, 160, 0.10], [0.85, 9, 11, 29, 0]]],
+    twilight: ['up', [[0, 120, 80, 200, 0.24], [0.45, 60, 50, 150, 0.12], [0.8, 9, 11, 29, 0]]]
+  };
+  function rgba(r, g, b, a) { return 'rgba(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ',' + a + ')'; }
+
+  function buildBase(rnd, w, h) {
+    var list = [];
     for (var i = 0; i < BASE_STARS; i++) {
       var r = rnd() < 0.85 ? 0.5 + rnd() * 0.7 : 1.1 + rnd() * 0.8;
-      var x = rnd() * w, y = rnd() * h;
-      ctx.globalAlpha = 0.25 + rnd() * 0.45;
-      ctx.fillStyle = COLORS[Math.floor(rnd() * COLORS.length)];
-      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      list.push({ r: r, x: rnd() * w, y: rnd() * h, a: 0.25 + rnd() * 0.45, c: COLORS[Math.floor(rnd() * COLORS.length)] });
+    }
+    return list;
+  }
+
+  // A small, distant sun: bright core, soft corona and a faint four-point flare (like the logo's sparkles).
+  // warm: 0 high in the sky (white-gold) … 1 at the horizon (orange).
+  function drawSun(ctx, x, y, warm) {
+    var cr = 255, cg = 248 - 50 * warm, cb = 230 - 100 * warm;
+    var g = ctx.createRadialGradient(x, y, 0, x, y, 150);
+    g.addColorStop(0, rgba(cr, cg, cb, 0.85));
+    g.addColorStop(0.12, rgba(255, 230 - 40 * warm, 180 - 60 * warm, 0.45));
+    g.addColorStop(0.3, rgba(255, 200 - 40 * warm, 130 - 40 * warm, 0.14));
+    g.addColorStop(0.65, rgba(255, 170, 110, 0.04));
+    g.addColorStop(1, rgba(255, 170, 110, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(x - 150, y - 150, 300, 300);
+    [[1, 0, 110], [0, 1, 70]].forEach(function (d) { // horizontal flare longer than vertical
+      var l = ctx.createLinearGradient(x - d[0] * d[2], y - d[1] * d[2], x + d[0] * d[2], y + d[1] * d[2]);
+      l.addColorStop(0, rgba(255, 240, 210, 0)); l.addColorStop(0.5, rgba(255, 244, 220, 0.5)); l.addColorStop(1, rgba(255, 240, 210, 0));
+      ctx.fillStyle = l;
+      if (d[0]) ctx.fillRect(x - d[2], y - 1, d[2] * 2, 2); else ctx.fillRect(x - 1, y - d[2], 2, d[2] * 2);
+    });
+    ctx.fillStyle = rgba(cr, cg, cb, 1);
+    ctx.beginPath(); ctx.arc(x, y, 18, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function paintBase() {
+    var canvas = base.canvas, ctx = canvas.getContext('2d'), look = base.look;
+    var w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    Object.keys(TINTS).forEach(function (k) {
+      if (!(look[k] > 0.01)) return;
+      var t = TINTS[k], grad = t[0] === 'up' ? ctx.createLinearGradient(0, h, 0, 0) : ctx.createLinearGradient(0, 0, 0, h);
+      t[1].forEach(function (st) { grad.addColorStop(st[0], rgba(st[1], st[2], st[3], st[4])); });
+      ctx.globalAlpha = look[k];
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    });
+    ctx.globalAlpha = 1;
+    var starA = look.stars * (1 - 0.35 * look.night);
+    for (var i = 0; i < base.stars.length; i++) {
+      var st = base.stars[i];
+      ctx.globalAlpha = st.a * starA;
+      ctx.fillStyle = st.c;
+      ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
+    if (look.sun) {
+      ctx.globalAlpha = 1 - 0.3 * look.night;
+      drawSun(ctx, look.sun.x, look.sun.y, look.sun.warm);
+      ctx.globalAlpha = 1;
+    }
   }
 
   // ---------- Twinkle: all twinkling stars on one canvas ----------
   // OLED-safe mode (idle screen): stars fade fully to black between twinkles and move to a new
   // random spot every cycle, so no pixel stays lit.
-  var tw = { canvas: null, ctx: null, stars: [], raf: 0, last: 0, roaming: false };
+  var tw = { canvas: null, ctx: null, stars: [], raf: 0, last: 0, roaming: false, speed: 1, vt: 0, prevNow: 0, alpha: 1 };
 
   function buildTwinkles(rnd, w, h) {
     var list = [];
@@ -54,13 +112,16 @@
   function drawTwinkles(now) {
     tw.raf = global.requestAnimationFrame(drawTwinkles);
     if (now - tw.last < 1000 / TWINKLE_FPS - 2) return;
+    // Twinkle clock: runs slower in night mode (daylight.js) without jumping.
+    tw.vt += tw.prevNow ? Math.min(now - tw.prevNow, 100) * tw.speed : 0;
+    tw.prevNow = now;
     tw.last = now;
     var ctx = tw.ctx;
     ctx.clearRect(0, 0, tw.canvas.width, tw.canvas.height);
     var floor = tw.roaming ? 0 : 0.12;
     for (var i = 0; i < tw.stars.length; i++) {
       var s = tw.stars[i];
-      var turns = now / s.period + s.phase / (Math.PI * 2);
+      var turns = tw.vt / s.period + s.phase / (Math.PI * 2);
       var cycle = Math.floor(turns);
       if (tw.roaming && cycle !== s.cycle) { // star is at its darkest: move it
         s.x = Math.random() * tw.canvas.width;
@@ -68,6 +129,7 @@
       }
       s.cycle = cycle;
       var a = floor + (0.95 - floor) * (0.5 - 0.5 * Math.cos(turns * Math.PI * 2));
+      if (!tw.roaming) a *= tw.alpha; // fewer stars by day (daylight.js)
       ctx.fillStyle = s.color;
       ctx.globalAlpha = a * 0.25; // soft glow
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 3, 0, Math.PI * 2); ctx.fill();
@@ -253,9 +315,19 @@
 
   global.Sky = {
     setEffects: setEffects,
+    /** daylight.js: { dawn, day, dusk, twilight: 0–1 weights, stars: 0–1, sun: {x, y, warm} | null,
+        night: 0|1 } → repaints the still layer; night mode also halves the twinkle speed. */
+    setDaylight: function (look) {
+      base.look = look;
+      tw.alpha = 1 - 0.4 * (look.day || 0) - 0.25 * look.night;
+      tw.speed = look.night ? 0.5 : 1;
+      if (base.canvas) paintBase();
+    },
     init: function () {
       var rnd = rng(7);
-      paintBase(document.getElementById('sky-base'), rnd);
+      base.canvas = document.getElementById('sky-base');
+      base.stars = buildBase(rnd, base.canvas.width, base.canvas.height);
+      paintBase();
       tw.canvas = document.getElementById('sky-twinkle');
       tw.ctx = tw.canvas.getContext('2d');
       tw.stars = buildTwinkles(rnd, tw.canvas.width, tw.canvas.height);
@@ -264,7 +336,7 @@
       document.body.addEventListener('polaris:screen', function (e) { tw.roaming = e.detail === 'idle'; });
       // Nothing to draw while another app is in front.
       document.addEventListener('visibilitychange', function () {
-        if (document.hidden) stopTwinkle(); else { fx.prev = 0; startTwinkle(); }
+        if (document.hidden) stopTwinkle(); else { fx.prev = 0; tw.prevNow = 0; startTwinkle(); }
       });
     }
   };

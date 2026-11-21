@@ -26,7 +26,11 @@
     orbiReacts: true,     // Orbi's occasional moments: welcome back, something new (reacts.js)
     lastActiveAt: 0,      // last key press (ms), for "welcome back" after a long time away
     lastReactAt: 0,       // last Orbi moment (ms), for the 30-min limit
-    addedSeenTs: 0        // newest Just added item already announced
+    addedSeenTs: 0,       // newest Just added item already announced
+    skyDaylight: true,    // sky tint follows sunrise / sunset (daylight.js)
+    skyCity: 'auto',      // 'auto' (from the TV's time zone) or a city id in daylight.js
+    nightFrom: '23:00',   // night mode start: 'off' | 'sunset+1|2|3' | 'HH:MM'
+    nightUntil: 'sunrise' // night mode end: 'sunrise' | 'HH:MM'
   };
 
   function read() {
