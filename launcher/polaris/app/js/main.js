@@ -274,6 +274,7 @@
       if (params.keys) replayKeys(String(params.keys)); // testing aid, also on relaunch
     });
     if (params.perf) setTimeout(function () { runPerf(String(params.perf)); }, 2500);
+    if (params.react) setTimeout(function () { global.OrbiReacts.test(String(params.react)); }, 1500); // testing aid
   });
 
   // Reload apps/inputs and redraw, keeping the remote's focus on the same tile.
@@ -370,6 +371,7 @@
   global.Settings.init();
   global.Seasons.init();
   global.InputWatch.init();
+  global.OrbiReacts.init();
 
   var start = param('screen');
   if (start === 'home' || start === 'settings' || start === 'idle' || param('from') === 'home') {

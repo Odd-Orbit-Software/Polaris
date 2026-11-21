@@ -22,7 +22,11 @@
     seasonal: true,       // Orbi dresses up for Christmas, Halloween, birthdays… (seasons.js)
     birthdays: [],        // [{ name, day, month }] (month 1–12)
     lastInput: null,
-    inputWake: 'offer'    // a device turns on while Polaris is showing: 'offer' | 'switch' | 'ignore' (inputs.js)
+    inputWake: 'offer',   // a device turns on while Polaris is showing: 'offer' | 'switch' | 'ignore' (inputs.js)
+    orbiReacts: true,     // Orbi's occasional moments: welcome back, something new (reacts.js)
+    lastActiveAt: 0,      // last key press (ms), for "welcome back" after a long time away
+    lastReactAt: 0,       // last Orbi moment (ms), for the 30-min limit
+    addedSeenTs: 0        // newest Just added item already announced
   };
 
   function read() {

@@ -122,6 +122,7 @@
     return Platform.service('getShelves', { force: !!force }).then(function (res) {
       shelves = res; shelvesAt = Date.now();
       renderCards();
+      if (global.OrbiReacts) global.OrbiReacts.shelvesLoaded(res);
     }).catch(function (e) {
       console.warn('Shelves unavailable:', e.message);
       if (!shelves) { shelves = { continue: [], added: [], servers: ['service'], errors: { service: e.message } }; renderCards(); }

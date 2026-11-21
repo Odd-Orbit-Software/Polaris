@@ -19,6 +19,7 @@
     { key: 'splash', type: 'switch', name: 'Welcome screen', hint: 'Show Orbi’s welcome when the TV turns on' },
     { key: 'clock24', type: 'switch', name: '24-hour clock', hint: 'Off shows 12-hour time with am / pm' },
     { key: 'showTips', type: 'switch', name: 'Tips from Orbi', hint: 'Tips and the Back hint on the home screen. Off for a cleaner screen' },
+    { key: 'orbiReacts', type: 'switch', name: 'Orbi reactions', hint: 'Now and then Orbi says welcome back or cheers for something new' },
     { key: 'inputWake', type: 'stepper', name: 'When a device turns on', hint: 'Left or right to change · e.g. your PS5, while Polaris is showing',
       choices: ['offer', 'switch', 'ignore'], label: function (v) { return { offer: 'Offer to switch', 'switch': 'Switch to it', ignore: 'Do nothing' }[v]; } }
   ];

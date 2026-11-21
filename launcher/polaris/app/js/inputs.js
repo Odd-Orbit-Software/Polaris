@@ -53,6 +53,7 @@
     document.getElementById('orbi-offer-text').textContent = inp.name + ' just turned on';
     global.Home.hideTip();
     box.classList.add('is-shown');
+    if (global.OrbiReacts) global.OrbiReacts.perk();
     document.getElementById('screen-home').classList.add('offer-shown');
     global.Nav.focus(btn); // one OK switches
   }
