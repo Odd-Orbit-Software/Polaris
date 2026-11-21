@@ -30,7 +30,7 @@ function request(method, url, opts) {
     if (body) { headers['Content-Type'] = 'application/json'; headers['Content-Length'] = body.length; }
     var req = lib.request({
       method: method, hostname: u.hostname, port: u.port, path: u.path, headers: headers,
-      ecdhCurve: 'auto', timeout: 10000
+      ecdhCurve: 'auto', timeout: opts.timeout || 10000
     }, function (res) {
       var limit = opts.binary ? MAX_IMAGE : MAX_JSON, size = 0, chunks = [];
       res.on('data', function (c) {
@@ -281,8 +281,45 @@ function getShelves(force) {
   return pending;
 }
 
+// ---------- Server status (Phase 7.7): a light, read-only check of each server ----------
+// Jellyfin and Audiobookshelf have public JSON endpoints; Navidrome's ping is authenticated, so it
+// also catches a changed password. Results are reachable / not plus since when (in memory only).
+var PINGS = {
+  jellyfin: function (cfg) { return request('GET', base(cfg.url) + '/System/Info/Public', { timeout: 6000 }); },
+  audiobookshelf: function (cfg) { return request('GET', base(cfg.url) + '/ping', { timeout: 6000 }); },
+  navidrome: function (cfg) {
+    return request('GET', ndUrl(cfg, 'ping'), { timeout: 6000 }).then(function (r) {
+      var sr = r['subsonic-response'] || {};
+      if (sr.status !== 'ok') throw new Error((sr.error && sr.error.message) || 'Navidrome error');
+    });
+  }
+};
+var status = {}, statusAt = 0, statusPending = null;
+var STATUS_CACHE_MS = 60 * 1000;
+
+function checkServers(force) {
+  if (!force && statusAt && Date.now() - statusAt < STATUS_CACHE_MS) return Promise.resolve(status);
+  if (statusPending) return statusPending;
+  var servers = readJson(SERVERS_FILE) || {};
+  var names = Object.keys(PINGS).filter(function (n) { return servers[n] && servers[n].url; });
+  statusPending = Promise.all(names.map(function (n) {
+    return PINGS[n](servers[n]).then(function () { return null; }, function (e) { return e.message; });
+  })).then(function (errs) {
+    var now = Date.now(), next = {};
+    names.forEach(function (n, i) {
+      var up = !errs[i], before = status[n];
+      next[n] = { up: up, since: before && before.up === up ? before.since : now, error: errs[i] || null };
+      if (!before || before.up !== up) log('status: ' + n + (up ? ' reachable' : ' unreachable (' + errs[i] + ')'));
+    });
+    status = next; statusAt = now; statusPending = null;
+    return status;
+  }, function (e) { statusPending = null; throw e; });
+  return statusPending;
+}
+
 module.exports = {
   setLogger: function (fn) { log = fn; },
   getShelves: getShelves,
+  checkServers: checkServers,
   configured: function () { var s = readJson(SERVERS_FILE); return !!s; }
 };

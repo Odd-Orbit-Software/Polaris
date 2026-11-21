@@ -123,6 +123,7 @@
       shelves = res; shelvesAt = Date.now();
       renderCards();
       if (global.OrbiReacts) global.OrbiReacts.shelvesLoaded(res);
+      if (global.ServerStatus && res.errors && Object.keys(res.errors).length) global.ServerStatus.recheck();
     }).catch(function (e) {
       console.warn('Shelves unavailable:', e.message);
       if (!shelves) { shelves = { continue: [], added: [], servers: ['service'], errors: { service: e.message } }; renderCards(); }

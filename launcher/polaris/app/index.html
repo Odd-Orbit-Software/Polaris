@@ -83,7 +83,8 @@
       </div>
       <div class="header-right">
         <div class="clock">
-          <span class="clock-time" id="home-time">--:--</span>
+          <!-- Server status (servers.js): amber dot at the time's upper left when a media server can't be reached -->
+          <span class="clock-top"><span class="server-dot" id="server-dot" role="img"></span><span class="clock-time" id="home-time">--:--</span></span>
           <span class="clock-date" id="home-date"></span>
         </div>
         <button type="button" class="icon-btn focusable" id="btn-settings" data-group="header" aria-label="Settings">
@@ -181,6 +182,7 @@
 <script src="js/settings.js"></script>
 <script src="js/inputs.js"></script>
 <script src="js/reacts.js"></script>
+<script src="js/servers.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

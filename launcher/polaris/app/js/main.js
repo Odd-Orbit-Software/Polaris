@@ -373,6 +373,7 @@
   global.Daylight.init();
   global.InputWatch.init();
   global.OrbiReacts.init();
+  global.ServerStatus.init();
 
   var start = param('screen');
   if (start === 'home' || start === 'settings' || start === 'idle' || param('from') === 'home') {

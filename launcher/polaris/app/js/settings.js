@@ -342,7 +342,9 @@
 
   function renderSummary() {
     var text = '';
-    if (tab === 'apps') {
+    if (tab === 'general') {
+      text = global.ServerStatus ? global.ServerStatus.summary() : '';
+    } else if (tab === 'apps') {
       var all = Catalog.apps(), hidden = Catalog.hiddenIds();
       var shown = all.filter(function (a) { return hidden.indexOf(a.id) < 0; }).length;
       text = shown + ' shown · ' + (all.length - shown) + ' hidden';
@@ -353,7 +355,9 @@
       var n = birthdays().length;
       text = n ? n + (n === 1 ? ' birthday' : ' birthdays') : '';
     }
-    document.getElementById('settings-summary').textContent = text;
+    var sum = document.getElementById('settings-summary');
+    sum.textContent = text;
+    sum.classList.toggle('is-warning', tab === 'general' && text.indexOf('responded since') >= 0);
   }
 
   function setTab(name) {
@@ -390,6 +394,7 @@
       document.getElementById('stab-apps').addEventListener('click', function () { setTab('apps'); });
       document.getElementById('stab-seasons').addEventListener('click', function () { setTab('seasons'); });
       global.Nav.onChange(onFocusChange);
+      if (global.ServerStatus) global.ServerStatus.onChange(renderSummary);
       setTab('general');
     },
     setTab: setTab,

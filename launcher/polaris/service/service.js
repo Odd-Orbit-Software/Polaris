@@ -204,6 +204,15 @@ service.register('getShelves', function (msg) {
   });
 });
 
+/** Server status for the home screen's dot: { name: { up, since, error } } (no URLs or credentials). */
+service.register('serverStatus', function (msg) {
+  media.checkServers(!!(msg.payload && msg.payload.force)).then(function (st) {
+    msg.respond({ returnValue: true, servers: st, checked: Date.now() });
+  }).catch(function (e) {
+    msg.respond({ returnValue: false, errorText: String(e && e.message || e) });
+  });
+});
+
 service.register('getConfig', function (msg) {
   msg.respond({ returnValue: true, config: config });
 });
